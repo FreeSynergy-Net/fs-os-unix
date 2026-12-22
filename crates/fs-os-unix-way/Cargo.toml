@@ -1,0 +1,24 @@
+[package]
+name = "fs-os-unix-way"
+description = "FreeSynergy Unix way: the Unix socket as a Way (listen, accept, connect) behind the port fs-kernel-way: private socket folder, lock file, stale socket cleanup, only this user's connections"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+# The port: Way, Listener, Link, the address, the callers (read by the port's own reader on the socket).
+fs-kernel-way = { path = "/srv/FreeSynergy/.scratch/c8/way0/crates/fs-kernel-way" }
+# `ProviderName`: the program a socket is named for.
+fs-kernel-types = { version = "0.2.5", registry = "freesynergy" }
+# `create_private` and `first_open_ancestor`: the private folder rules shared with the data folder check of the door.
+fs-kernel-trusted-path = { path = "/srv/FreeSynergy/.scratch/c8/way0/crates/fs-kernel-trusted-path" }
+futures = "0.3"
+rustix = { version = "1", features = ["process", "net", "param", "event", "pipe"] }
+tokio = { version = "1", features = ["net", "io-util"] }
+
+[dev-dependencies]
+tempfile = "3"
+tokio = { version = "1", features = ["rt", "macros"] }
