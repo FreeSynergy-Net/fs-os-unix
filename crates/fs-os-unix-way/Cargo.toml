@@ -9,12 +9,13 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-# The port: Way, Listener, Link, the address, the callers (read by the port's own reader on the socket).
-fs-kernel-way = { path = "/srv/FreeSynergy/.scratch/c8/way0/crates/fs-kernel-way" }
+# The port: Way, Listener, Link, the address, the callers (read by the port's own reader on the socket). 0.15.0 is the rpc family version of the wave.
+
+fs-kernel-way = { version = "0.15.0", registry = "freesynergy" }
 # `ProviderName`: the program a socket is named for.
 fs-kernel-types = { version = "0.2.5", registry = "freesynergy" }
 # `create_private` and `first_open_ancestor`: the private folder rules shared with the data folder check of the door.
-fs-kernel-trusted-path = { path = "/srv/FreeSynergy/.scratch/c8/way0/crates/fs-kernel-trusted-path" }
+fs-kernel-trusted-path = { version = "0.14.5", registry = "freesynergy" }
 futures = "0.3"
 rustix = { version = "1", features = ["process", "net", "param", "event", "pipe"] }
 tokio = { version = "1", features = ["net", "io-util"] }
