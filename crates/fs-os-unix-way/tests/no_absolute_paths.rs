@@ -1,5 +1,6 @@
 //! No `Cargo.toml` of this repo names a dependency by an ABSOLUTE path: such a head runs on one machine only and collides with the
-//! checkout of a neighbour. A PUSHED tree (env `FS_PUSH_TREE=1`) has no `[patch]` with a path and no `.cargo/config.toml` either.
+//! checkout of a neighbour. A tree has no `[patch]` with a path and no `.cargo/config.toml` either, unless it is a LOCAL working tree
+//! (env `FS_LOCAL_TREE=1`, set by a person at a local checkout, never by a workflow): the gate fails closed, so CI runs it without being told.
 //!
 //! Pattern: Specification (a rule of the gate as a test, §7a.14). A relative `[patch]` to a neighbour checkout is allowed while the
 //! crates are not on the registry; it is removed before any push. The predicates are plain functions, and the fixtures below prove
@@ -27,7 +28,11 @@ fn manifests(dir: &Path, out: &mut Vec<PathBuf>) {
 fn names_absolute_path(text: &str) -> bool {
     text.lines().any(|line| {
         let compact: String = line.chars().filter(|c| !c.is_whitespace()).collect();
-        let Some(rest) = compact.split("path=\"").nth(1) else {
+        let Some(rest) = compact
+            .split("path=\"")
+            .nth(1)
+            .or_else(|| compact.split("path='").nth(1))
+        else {
             return false;
         };
         let bytes = rest.as_bytes();
@@ -47,15 +52,19 @@ fn patches_with_a_path(text: &str) -> bool {
         let line = line.trim();
         if line.starts_with('[') {
             in_patch = line.starts_with("[patch");
-        } else if in_patch && line.replace(' ', "").contains("path=\"") {
+        } else if in_patch && {
+            let compact: String = line.chars().filter(|c| !c.is_whitespace()).collect();
+            compact.contains("path=\"") || compact.contains("path='")
+        } {
             return true;
         }
     }
     false
 }
 
-fn pushed_tree() -> bool {
-    std::env::var("FS_PUSH_TREE").is_ok_and(|value| value == "1")
+/// A local working tree says so (`FS_LOCAL_TREE=1`); anything else, CI included, is a tree that may be pushed.
+fn local_tree() -> bool {
+    std::env::var("FS_LOCAL_TREE").is_ok_and(|value| value == "1")
 }
 
 #[test]
@@ -75,8 +84,8 @@ fn no_cargo_toml_names_an_absolute_path() {
 }
 
 #[test]
-fn a_pushed_tree_has_no_patch_with_a_path_and_no_cargo_config() {
-    if !pushed_tree() {
+fn a_tree_has_no_patch_with_a_path_and_no_cargo_config_unless_it_is_local() {
+    if local_tree() {
         return;
     }
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -104,6 +113,8 @@ fn fixtures_the_absolute_path_check_can_fail() {
         "fs-x = { path = \"C:\\\\work\\\\fs-x\" }"
     ));
     assert!(names_absolute_path("fs-x = { path = \"C:/work/fs-x\" }"));
+    assert!(names_absolute_path("fs-x = { path = '/home/a/fs-x' }"));
+    assert!(names_absolute_path("fs-x = {\tpath\t=\t\"/home/a/fs-x\" }"));
     assert!(!names_absolute_path("fs-x = { path = \"../fs-x\" }"));
     assert!(!names_absolute_path("fs-x = \"0.1.0\""));
 }
@@ -112,6 +123,12 @@ fn fixtures_the_absolute_path_check_can_fail() {
 fn fixtures_the_patch_check_can_fail() {
     assert!(patches_with_a_path(
         "[patch.crates-io]\nfs-x = { path = \"../fs-x\" }\n"
+    ));
+    assert!(patches_with_a_path(
+        "[patch.crates-io]\nfs-x = { path = '../fs-x' }\n"
+    ));
+    assert!(patches_with_a_path(
+        "[patch.crates-io]\nfs-x = {\tpath\t=\t\"../fs-x\" }\n"
     ));
     assert!(!patches_with_a_path(
         "[dependencies]\nfs-x = { path = \"../fs-x\" }\n"
