@@ -9,9 +9,3 @@ license = "MIT OR Apache-2.0"
 rust-version = "1.97.1"
 repository = "https://github.com/FreeSynergy-Net/fs-os-unix"
 publish = ["freesynergy"]
-
-# LOCAL until the crates of the rpc family are on the registry: the neighbour checkouts next to this one (relative, never absolute). Removed
-# before any push of this repo; the test `tests/no_absolute_paths.rs` refuses an absolute path in any Cargo.toml.
-[patch.freesynergy]
-fs-kernel-way = { path = "../../way0/crates/fs-kernel-way" }
-fs-kernel-trusted-path = { path = "../../way0/crates/fs-kernel-trusted-path" }

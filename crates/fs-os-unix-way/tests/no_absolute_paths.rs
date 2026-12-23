@@ -62,6 +62,34 @@ fn patches_with_a_path(text: &str) -> bool {
     false
 }
 
+/// True when a cargo config redirects crates or starts a program: a `paths` key, a `[patch*]` or `[source*]` table, or a key that
+/// names a compiler, a wrapper, a linker or a runner. A config that only names the registry and the profiles (what every repo of
+/// ours carries) is not one.
+fn config_redirects_or_runs(text: &str) -> bool {
+    const KEYS: [&str; 6] = [
+        "paths",
+        "rustc",
+        "rustc-wrapper",
+        "rustc-workspace-wrapper",
+        "linker",
+        "runner",
+    ];
+    text.lines().any(|line| {
+        let compact: String = line
+            .split('#')
+            .next()
+            .unwrap_or("")
+            .chars()
+            .filter(|c| !c.is_whitespace())
+            .collect();
+        compact.starts_with("[patch")
+            || compact.starts_with("[source")
+            || KEYS
+                .iter()
+                .any(|key| compact.starts_with(&format!("{key}=")))
+    })
+}
+
 /// A local working tree says so (`FS_LOCAL_TREE=1`); anything else, CI included, is a tree that may be pushed.
 fn local_tree() -> bool {
     std::env::var("FS_LOCAL_TREE").is_ok_and(|value| value == "1")
@@ -99,10 +127,13 @@ fn a_tree_has_no_patch_with_a_path_and_no_cargo_config_unless_it_is_local() {
             file.display()
         );
     }
-    assert!(
-        !root.join(".cargo/config.toml").exists(),
-        "a pushed tree holds .cargo/config.toml"
-    );
+    let config = root.join(".cargo/config.toml");
+    if let Ok(text) = fs::read_to_string(&config) {
+        assert!(
+            !config_redirects_or_runs(&text),
+            "a pushed tree holds a .cargo/config.toml that redirects crates or starts a program"
+        );
+    }
 }
 
 #[test]
@@ -135,5 +166,25 @@ fn fixtures_the_patch_check_can_fail() {
     ));
     assert!(!patches_with_a_path(
         "[patch.crates-io]\n[dependencies]\nfs-x = \"0.1.0\"\n"
+    ));
+}
+
+#[test]
+fn fixtures_the_config_check_can_fail() {
+    for bad in [
+        "paths = [\"../fs-x\"]\n",
+        "paths=['../x']\n",
+        "[patch.freesynergy]\nfs-x = { path = \"../x\" }\n",
+        "[source.crates-io]\nreplace-with = \"mirror\"\n",
+        "[build]\nrustc-wrapper = \"/tmp/w\"\n",
+        "[build]\nrustc = \"/tmp/rustc\"\n",
+        "[target.x86_64-unknown-linux-gnu]\nlinker = \"/tmp/ld\"\n",
+        "[target.x]\nrunner = \"/tmp/run\"\n",
+        "[build]\n\trustc-workspace-wrapper\t=\t\"/tmp/w\"\n",
+    ] {
+        assert!(config_redirects_or_runs(bad), "{bad}");
+    }
+    assert!(!config_redirects_or_runs(
+        "[profile.dev]\ndebug = \"line-tables-only\"\n[registries.freesynergy]\nindex = \"https://github.com/FreeSynergy-Net/fs-crates\"\n# paths = [\"x\"] is only a comment\n"
     ));
 }
