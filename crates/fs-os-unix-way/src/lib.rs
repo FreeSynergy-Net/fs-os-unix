@@ -5,6 +5,9 @@
 //! stale socket and the rule that only this user's connections are served and only this user's server is reached. Who is on a
 //! connection is read by the port crate (`SO_PEERCRED`), never here.
 
+// The Unix socket exists on Unix only: on Windows this crate is empty (the Windows way is `fs-os-windows-way`).
+#![cfg(unix)]
+
 mod bound;
 mod instances;
 mod link;

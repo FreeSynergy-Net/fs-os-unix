@@ -2,6 +2,8 @@
 //!
 //! Pattern: Test (a real socket in a private folder). Hand mutant: `find` answers no instance for a listening server.
 
+#![cfg(unix)]
+
 use fs_kernel_way::{EndRefused, ExpectedProgram, Way, WayAddress};
 use fs_os_unix_way::UnixWay;
 

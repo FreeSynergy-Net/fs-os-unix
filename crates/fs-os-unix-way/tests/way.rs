@@ -4,6 +4,8 @@
 //! live server; m4 `connect` does not refuse a server of another user (a second user id is not possible without root: the
 //! kernel's own `SO_PEERCRED` answer is what the port reads, and `own_caller` is compared with it here).
 
+#![cfg(unix)]
+
 use std::io;
 
 use fs_kernel_way::{Arrival, Way, WayAddress, own_caller};

@@ -14,6 +14,9 @@ publish.workspace = true
 fs-kernel-way = { version = "0.15.1", registry = "freesynergy" }
 # `ProviderName`: the program a socket is named for.
 fs-kernel-types = { version = "0.2.5", registry = "freesynergy" }
+
+# Everything below is the Unix part: on Windows this crate is empty.
+[target.'cfg(unix)'.dependencies]
 # `create_private` and `first_open_ancestor`: the private folder rules shared with the data folder check of the door.
 fs-kernel-trusted-path = { version = "0.14.5", registry = "freesynergy" }
 futures = "0.3"
