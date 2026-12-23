@@ -9,3 +9,4 @@ What is left to complete this repo (English; public, no internal notes).
 - [ ] 23.12. S1 rows: two security rows on the exact head, golden wire capture byte-equal.
 - [ ] 23.12. Android, macOS and iOS: `getpeereid` / `LOCAL_PEERCRED` for non-Linux Unix, one kit run per platform (card; Linux first).
 - [x] 23.12. The dependencies on `fs-kernel-way` 0.15.0 and `fs-kernel-trusted-path` 0.14.5 are registry versions (the relative `[patch]` is gone); the crate builds and tests against the registry. The gate refuses a `.cargo/config.toml` only when it redirects crates or starts a program (`paths`, `[patch*]`, `[source*]`, compiler, wrapper, linker, runner); the registry and profile lines every repo of ours carries are allowed.
+- [ ] Card (23.12.2026, #8): `find` opens the pidfd after the connect from the pid of `SO_PEERCRED`; use `SO_PEERPIDFD` (Linux 6.5) where the kernel has it, so the number is never reused between the two steps.

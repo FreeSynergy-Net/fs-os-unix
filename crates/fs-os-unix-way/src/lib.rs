@@ -6,8 +6,10 @@
 //! connection is read by the port crate (`SO_PEERCRED`), never here.
 
 mod bound;
+mod instances;
 mod link;
 mod place;
+mod stop;
 mod way;
 
 pub use bound::BoundSocket;

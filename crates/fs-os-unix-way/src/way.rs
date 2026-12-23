@@ -6,7 +6,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use fs_kernel_types::{CheckedName as _, ProviderName};
-use fs_kernel_way::{Link, Listener, Way, WayAddress};
+use fs_kernel_way::{Instances, Link, Listener, StopSignal, Way, WayAddress};
 use futures::future::LocalBoxFuture;
 
 use crate::bound::bind_socket;
@@ -27,6 +27,14 @@ impl Way for UnixWay {
     fn address(&self, program: &ProviderName) -> Option<WayAddress> {
         // An address is text: a runtime folder that is not UTF-8 gives none (never a lossy path that is another place).
         default_socket(program.as_str()).and_then(|path| address_of(&path))
+    }
+
+    fn instances(&self) -> &dyn Instances {
+        self
+    }
+
+    fn stop_signal(&self) -> &dyn StopSignal {
+        &crate::stop::UnixStop
     }
 
     fn listen(&self, at: &WayAddress) -> LocalBoxFuture<'_, io::Result<Box<dyn Listener>>> {
