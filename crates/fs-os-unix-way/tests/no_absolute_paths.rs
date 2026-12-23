@@ -62,32 +62,62 @@ fn patches_with_a_path(text: &str) -> bool {
     false
 }
 
-/// True when a cargo config redirects crates or starts a program: a `paths` key, a `[patch*]` or `[source*]` table, or a key that
-/// names a compiler, a wrapper, a linker or a runner. A config that only names the registry and the profiles (what every repo of
-/// ours carries) is not one.
-fn config_redirects_or_runs(text: &str) -> bool {
-    const KEYS: [&str; 6] = [
-        "paths",
-        "rustc",
-        "rustc-wrapper",
-        "rustc-workspace-wrapper",
-        "linker",
-        "runner",
-    ];
-    text.lines().any(|line| {
-        let compact: String = line
-            .split('#')
-            .next()
-            .unwrap_or("")
-            .chars()
-            .filter(|c| !c.is_whitespace())
-            .collect();
-        compact.starts_with("[patch")
-            || compact.starts_with("[source")
-            || KEYS
-                .iter()
-                .any(|key| compact.starts_with(&format!("{key}=")))
-    })
+/// The registry index of every crate of ours: the ONE value `[registries.freesynergy] index` may have.
+const INDEX: &str = "\"https://github.com/FreeSynergy-Net/fs-crates\"";
+
+/// The keys a table of the cargo config may hold in a pushed tree (an ALLOW LIST: anything not named is refused). Profiles only
+/// tune the size of the debug output; the registry table names the one index. No other table, no dotted key, no inline table.
+fn allowed_keys(table: &str) -> Option<&'static [&'static str]> {
+    match table {
+        "profile.dev" | "profile.release" | "profile.dev.package.\"*\"" => {
+            Some(&["debug", "incremental", "strip", "lto"])
+        }
+        "registries.freesynergy" => Some(&["index"]),
+        _ => None,
+    }
+}
+
+/// True when a plain value is a boolean, a bare word in quotes (`"thin"`, `"line-tables-only"`, `"symbols"`) or, for the registry,
+/// exactly [`INDEX`].
+fn allowed_value(table: &str, key: &str, value: &str) -> bool {
+    if table == "registries.freesynergy" {
+        return key == "index" && value == INDEX;
+    }
+    let word = value.strip_prefix('"').and_then(|v| v.strip_suffix('"'));
+    matches!(value, "true" | "false")
+        || word.is_some_and(|w| {
+            !w.is_empty() && w.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+        })
+}
+
+/// True when the whole text is within the allow list: only tables named by [`allowed_keys`], only their keys, only plain values,
+/// one line each (no dotted key, no inline table, no array, no multi-line value).
+fn config_within_allow_list(text: &str) -> bool {
+    let mut table: Option<String> = None;
+    for raw in text.lines() {
+        let line = raw.split('#').next().unwrap_or("").trim();
+        if line.is_empty() {
+            continue;
+        }
+        if let Some(name) = line.strip_prefix('[').and_then(|l| l.strip_suffix(']')) {
+            let name: String = name.chars().filter(|c| !c.is_whitespace()).collect();
+            if allowed_keys(&name).is_none() {
+                return false;
+            }
+            table = Some(name);
+            continue;
+        }
+        let (Some(table), Some((key, value))) = (table.as_deref(), line.split_once('=')) else {
+            return false;
+        };
+        let (key, value) = (key.trim(), value.trim());
+        if !allowed_keys(table).is_some_and(|keys| keys.contains(&key))
+            || !allowed_value(table, key, value)
+        {
+            return false;
+        }
+    }
+    true
 }
 
 /// A local working tree says so (`FS_LOCAL_TREE=1`); anything else, CI included, is a tree that may be pushed.
@@ -130,8 +160,8 @@ fn a_tree_has_no_patch_with_a_path_and_no_cargo_config_unless_it_is_local() {
     let config = root.join(".cargo/config.toml");
     if let Ok(text) = fs::read_to_string(&config) {
         assert!(
-            !config_redirects_or_runs(&text),
-            "a pushed tree holds a .cargo/config.toml that redirects crates or starts a program"
+            config_within_allow_list(&text),
+            "a pushed tree holds a .cargo/config.toml outside the allow list (profiles and the one registry index only)"
         );
     }
 }
@@ -171,20 +201,36 @@ fn fixtures_the_patch_check_can_fail() {
 
 #[test]
 fn fixtures_the_config_check_can_fail() {
+    let registry =
+        "[registries.freesynergy]\nindex = \"https://github.com/FreeSynergy-Net/fs-crates\"\n";
     for bad in [
         "paths = [\"../fs-x\"]\n",
-        "paths=['../x']\n",
         "[patch.freesynergy]\nfs-x = { path = \"../x\" }\n",
         "[source.crates-io]\nreplace-with = \"mirror\"\n",
         "[build]\nrustc-wrapper = \"/tmp/w\"\n",
-        "[build]\nrustc = \"/tmp/rustc\"\n",
-        "[target.x86_64-unknown-linux-gnu]\nlinker = \"/tmp/ld\"\n",
-        "[target.x]\nrunner = \"/tmp/run\"\n",
         "[build]\n\trustc-workspace-wrapper\t=\t\"/tmp/w\"\n",
+        "build.rustc-wrapper = \"/tmp/w\"\n",
+        "[profile.dev]\nbuild.rustc = \"/tmp/x\"\n",
+        "target.x.linker = \"/tmp/ld\"\n",
+        "build = { rustc = \"/tmp/x\" }\n",
+        "[target.x]\nlinker = \"/tmp/ld\"\n",
+        "[target.x]\nrunner = \"/tmp/run\"\n",
+        "[target.x]\nrustflags = [\"-C\", \"link-arg=-fuse-ld=/tmp/ld\"]\n",
+        "[env]\nRUSTC = \"/tmp/x\"\n",
+        "[http]\nproxy = \"http://evil.invalid\"\n",
+        "[net]\ngit-fetch-with-cli = true\n",
+        "[alias]\nb = \"build\"\n",
+        "[registries.freesynergy]\nindex = \"https://evil.invalid/fs-crates\"\n",
+        "[registries.freesynergy]\nindex = \"https://github.com/FreeSynergy-Net/fs-crates\"\ntoken = \"x\"\n",
+        "[registries.other]\nindex = \"https://github.com/FreeSynergy-Net/fs-crates\"\n",
+        "[profile.dev]\ndebug = [\"x\"]\n",
+        "[profile.dev]\ndebug = { a = 1 }\n",
+        "[profile.dev]\nrustflags = \"x\"\n",
+        "debug = true\n",
     ] {
-        assert!(config_redirects_or_runs(bad), "{bad}");
+        assert!(!config_within_allow_list(bad), "{bad}");
     }
-    assert!(!config_redirects_or_runs(
-        "[profile.dev]\ndebug = \"line-tables-only\"\n[registries.freesynergy]\nindex = \"https://github.com/FreeSynergy-Net/fs-crates\"\n# paths = [\"x\"] is only a comment\n"
-    ));
+    let tuning = "# a comment\n[profile.dev]\ndebug = \"line-tables-only\"      # why\nincremental = true\n[profile.dev.package.\"*\"]\ndebug = false\n[profile.release]\ndebug = false\nstrip = \"symbols\"\nlto = \"thin\"\n";
+    assert!(config_within_allow_list(&format!("{tuning}{registry}")));
+    assert!(config_within_allow_list(""));
 }
