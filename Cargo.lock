@@ -241,9 +241,9 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-way"
-version = "0.15.0"
+version = "0.15.1"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "c11c6f26a301d795000ea582b45864ee364900fff963bbc1401ff1c93d92e735"
+checksum = "e743e394354094740bfc1a270f9e5272855ccc4c343808f01593fee67fe82836"
 dependencies = [
  "fs-kernel-trusted-path",
  "fs-kernel-types",
