@@ -12,10 +12,13 @@ permissions:
 
 jobs:
   release:
-    # the called workflow can only have the rights its caller grants; library mode needs contents: write for the release, actions: read for the check run of the tag
+    # the called workflow can only have the rights its caller grants; the callee's jobs ask id-token, attestations and packages too; a caller that grants less dies with startup_failure and burns the tag
     permissions:
       actions: read
       contents: write
+      id-token: write
+      attestations: write
+      packages: write
     uses: FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml@2a44623a0673ffd9a1116c0ff87ca6cba4379f35
     with:
       kind: library                  # library mode must be asked for; an empty `binaries` without it is an error (no silent release without packages)
