@@ -68,6 +68,8 @@ pub(crate) struct UnixSink {
     identity: rustix::fs::Stat,
     made: bool,
     done: bool,
+    /// The entries this sink made (path of names below the root, and whether it is a folder), in the order made: a rollback removes only these.
+    created: Vec<(Vec<std::ffi::OsString>, bool)>,
 }
 
 impl Sealed for UnixSink {}
@@ -101,6 +103,7 @@ pub(crate) fn open_output(path: &Path) -> Answer<UnixSink> {
         identity: stat,
         made,
         done: false,
+        created: Vec::new(),
     };
     // judged on the open handle EVERY time: a folder swapped in under the name we made holds something we did not put there.
     // Until the folder is judged empty it is NOT ours to clear: a failed look (`?`) or a refusal drops the sink without removing anything.
@@ -143,10 +146,11 @@ impl OutputSink for UnixSink {
             .split_last()
             .ok_or(Refusal::Refused(RefusedReason::NotAName))?;
         let mut here: Option<OwnedFd> = None;
-        for name in folders {
+        for (depth, name) in folders.iter().enumerate() {
             let dir = here.as_ref().map_or_else(|| self.root.as_fd(), AsFd::as_fd);
             match rustix::fs::mkdirat(dir, name, Mode::from_raw_mode(0o755)) {
-                Ok(()) | Err(Errno::EXIST) => {}
+                Ok(()) => self.created.push((folders[..=depth].to_vec(), true)),
+                Err(Errno::EXIST) => {}
                 Err(_) => return refused(RefusedReason::Unwritable),
             }
             let next = open_folder_at(&dir, name)?;
@@ -163,6 +167,8 @@ impl OutputSink for UnixSink {
                     RefusedReason::Unwritable
                 })
             })?;
+        // recorded at once: a failed write removes the file too
+        self.created.push((names.clone(), false));
         let mut file = File::from(fd);
         file.write_all(bytes)
             .and_then(|()| file.sync_all())
@@ -175,26 +181,33 @@ impl OutputSink for UnixSink {
 }
 
 impl UnixSink {
-    /// Removes everything below the folder, by handle (a name is never looked up through a link).
-    fn clear(dir: &OwnedFd) {
-        let Ok(entries) = Dir::read_from(dir) else {
-            return;
-        };
-        for entry in entries.flatten() {
-            let name = entry.file_name().to_owned();
-            if name.to_bytes() == b"." || name.to_bytes() == b".." {
+    /// Removes what this sink made, newest first, by handle (a name is never looked up through a link); what another process put there
+    /// stays, and so does a folder that is not empty then.
+    fn roll_back(&self) {
+        for (path, is_folder) in self.created.iter().rev() {
+            let Some((last, folders)) = path.split_last() else {
                 continue;
-            }
-            let os_name = std::ffi::OsStr::from_bytes(name.to_bytes());
-            let is_folder = rustix::fs::statat(dir, name.as_c_str(), AtFlags::SYMLINK_NOFOLLOW)
-                .is_ok_and(|s| FileType::from_raw_mode(s.st_mode) == FileType::Directory);
-            if is_folder {
-                if let Ok(sub) = open_folder_at(dir, os_name) {
-                    Self::clear(&sub);
+            };
+            let mut here: Option<OwnedFd> = None;
+            let mut reached = true;
+            for name in folders {
+                let dir = here.as_ref().map_or_else(|| self.root.as_fd(), AsFd::as_fd);
+                match open_folder_at(&dir, name) {
+                    Ok(next) => here = Some(next),
+                    Err(_) => {
+                        reached = false;
+                        break;
+                    }
                 }
-                let _ = rustix::fs::unlinkat(dir, name.as_c_str(), AtFlags::REMOVEDIR);
-            } else {
-                let _ = rustix::fs::unlinkat(dir, name.as_c_str(), AtFlags::empty());
+            }
+            if reached {
+                let dir = here.as_ref().map_or_else(|| self.root.as_fd(), AsFd::as_fd);
+                let flags = if *is_folder {
+                    AtFlags::REMOVEDIR
+                } else {
+                    AtFlags::empty()
+                };
+                let _ = rustix::fs::unlinkat(dir, last.as_os_str(), flags);
             }
         }
     }
@@ -215,7 +228,7 @@ impl Drop for UnixSink {
         if self.done {
             return;
         }
-        Self::clear(&self.root);
+        self.roll_back();
         // the folder it made goes through the parent handle, and only when the name is still the folder that was opened
         if self.made && self.name_is_ours() {
             let _ = rustix::fs::unlinkat(&self.parent, self.name.as_os_str(), AtFlags::REMOVEDIR);

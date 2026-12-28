@@ -277,3 +277,33 @@ fn a_folder_is_refused_and_a_missing_file_is_unlookable() {
         Some(RefusedReason::Unlookable)
     );
 }
+
+#[test]
+fn a_rollback_removes_only_what_the_sink_made() {
+    let tmp = tempfile::tempdir().expect("a temp dir");
+    let out = tmp.path().join("o");
+    {
+        let mut folder = open(&out).expect("opens");
+        folder
+            .write_file(Path::new("sub/a.txt"), b"a")
+            .expect("written");
+        // another process adds a file below the folder the sink made, and one beside it
+        fs::write(out.join("sub/foreign.txt"), b"f").expect("a foreign file");
+        fs::write(out.join("foreign-top.txt"), b"t").expect("a foreign file");
+        // dropped without finish
+    }
+    assert!(
+        !out.join("sub/a.txt").exists(),
+        "what the sink wrote is gone"
+    );
+    assert_eq!(text(&out.join("sub/foreign.txt")), "f");
+    assert_eq!(text(&out.join("foreign-top.txt")), "t");
+}
+
+#[test]
+fn a_device_node_is_refused_before_it_is_opened() {
+    assert_eq!(
+        why(passed(Path::new("/dev/null"), 10)),
+        Some(RefusedReason::WrongKind)
+    );
+}

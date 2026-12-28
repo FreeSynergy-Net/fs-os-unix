@@ -9,7 +9,7 @@ use std::fs::File;
 use std::io::Read as _;
 use std::path::Path;
 
-use rustix::fs::{CWD, FileType, Mode, OFlags};
+use rustix::fs::{AtFlags, CWD, FileType, Mode, OFlags};
 use rustix::io::Errno;
 
 use fs_os_contract::{Answer, PassedFile, Refusal, RefusedReason};
@@ -20,6 +20,14 @@ fn refused<T>(reason: RefusedReason) -> Answer<T> {
 
 /// Opens and reads the regular file at `path`: one name only, at most `limit` bytes.
 pub(crate) fn read_passed_file(path: &Path, limit: u64) -> Answer<PassedFile> {
+    // asked BEFORE the open: a device node or a pipe is never opened (opening one can have effects of its own)
+    let before = rustix::fs::statat(CWD, path, AtFlags::SYMLINK_NOFOLLOW)
+        .map_err(|_| Refusal::Refused(RefusedReason::Unlookable))?;
+    match FileType::from_raw_mode(before.st_mode) {
+        FileType::RegularFile => {}
+        FileType::Symlink => return refused(RefusedReason::SymbolicLink),
+        _ => return refused(RefusedReason::WrongKind),
+    }
     let flags = OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC;
     let fd = rustix::fs::openat(CWD, path, flags, Mode::empty()).map_err(|e| {
         Refusal::Refused(if e == Errno::LOOP {
@@ -29,6 +37,10 @@ pub(crate) fn read_passed_file(path: &Path, limit: u64) -> Answer<PassedFile> {
         })
     })?;
     let stat = rustix::fs::fstat(&fd).map_err(|_| Refusal::Refused(RefusedReason::Unlookable))?;
+    // the thing that was opened is the thing that was looked at
+    if stat.st_dev != before.st_dev || stat.st_ino != before.st_ino {
+        return refused(RefusedReason::Unlookable);
+    }
     if FileType::from_raw_mode(stat.st_mode) != FileType::RegularFile {
         return refused(RefusedReason::WrongKind);
     }
