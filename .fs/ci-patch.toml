@@ -1,5 +1,5 @@
 # The neighbours that are not in the index yet, by the exact sha of the owner's pushed commit (patch-by-sha CI; removed when they are indexed).
 [patch.freesynergy]
-fs-os-contract = { git = "https://github.com/FreeSynergy-Net/fs-os", rev = "63dbbcffe2182a10959d58fb8a6eabc33b7928aa" }
+fs-os-contract = { git = "https://github.com/FreeSynergy-Net/fs-os", rev = "158195f04308ec0484532259eb2a3520cf17053b" }
 fs-core-value = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
 fs-core-time = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }

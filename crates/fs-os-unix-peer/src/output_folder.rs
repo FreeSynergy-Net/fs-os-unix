@@ -5,7 +5,7 @@
 //! every open, whether it was made or was there (a name swapped for another folder between two steps is refused). Every folder and file
 //! below is made relative to the handle of the folder above (files with `O_EXCL`). A sink that is dropped without `finish` removes
 //! what it wrote through the handle, and the folder it made through the parent handle, after it has compared the identity (device and
-//! inode) of the name with the folder it opened. The way TO the folder is the job of the trusted path rule when the place matters.
+//! inode) of the name with the folder it opened. An EMPTY folder swapped in before the open is still taken (a trusted-path case, not this part's). The way TO the folder is the job of the trusted path rule when the place matters.
 
 use std::fs::File;
 use std::io::Write as _;
@@ -102,12 +102,13 @@ pub(crate) fn open_output(path: &Path) -> Answer<UnixSink> {
         made,
         done: false,
     };
-    // judged on the open handle EVERY time: a folder swapped in under the name we made holds something we did not put there
+    // judged on the open handle EVERY time: a folder swapped in under the name we made holds something we did not put there.
+    // Until the folder is judged empty it is NOT ours to clear: a failed look (`?`) or a refusal drops the sink without removing anything.
+    sink.done = true;
     if !is_empty(&sink.root)? {
-        // not ours: nothing may be removed, so it is never dropped as a started output
-        sink.done = true;
         return refused(RefusedReason::NotEmpty);
     }
+    sink.done = false;
     Ok(sink)
 }
 
