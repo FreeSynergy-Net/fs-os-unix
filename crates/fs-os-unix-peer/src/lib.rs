@@ -24,6 +24,10 @@ mod linux_privilege;
 #[cfg(any(target_os = "linux", target_os = "android"))]
 mod module_folder;
 mod nodes;
+#[cfg(unix)]
+mod output_folder;
+#[cfg(unix)]
+mod passed_file;
 #[cfg(any(target_os = "linux", target_os = "android"))]
 mod peer;
 #[cfg(any(target_os = "linux", target_os = "android"))]
