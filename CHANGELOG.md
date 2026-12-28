@@ -5,6 +5,7 @@ Version = tag (`v<x.y.z>`).
 ## Unreleased
 
 - Added (AI-written, Claude Sonnet 5.5): the crate `fs-os-unix-peer` 0.1.0, the Unix and Linux family of the OS contract `fs-os-contract` (moved here from `fs-core-os`): `this_node()` (the node of this build, picked by the target), the Linux node (peer of a Unix socket, process image, trusted path and program, module folder, privilege, distro), the shared Unix node (private folder, key file, link kind), the apple node, `random`, `BootClock`, `local_link`, and the platform words (`PlatformWords`, `data/platform-words.txt`). The nodes implement the parts of `fs-os-contract`. The Android node is now only an away stand-in of the contract (it forwarded to the Linux node before; real Android code waits for its own family repo), so this crate no longer picks a Linux answer for an Android build. No re-export of the old names.
+- Changed (behaviour, AI-written, Claude Sonnet 5.5): the Android node gave Linux answers (it forwarded to the Linux node); it is now an away stand-in in `fs-os-contract`, so a build for Android answers away until its own family repo. The two rows that proved the forwarding are gone; the control twin of the web, windows and harmony rows is `the_linux_node_answers_what_the_stand_ins_answer_away` in `src/test_linux_node.rs`.
 
 ## 0.0.1
 

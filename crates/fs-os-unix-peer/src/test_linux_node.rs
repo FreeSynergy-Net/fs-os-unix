@@ -151,3 +151,29 @@ fn the_id_of_a_plan_is_the_domain_separated_sha256_of_its_exact_bytes() {
     // a known value, so a change of the definition cannot go unseen
     assert_eq!(id.to_hex().len(), 64);
 }
+
+/// The control twin of the rows of `fs-os-contract` (`tests/web_windows.rs`): the Linux node answers the parts the web, windows and
+/// harmony stand-ins answer away, so those rows can fail.
+#[test]
+fn the_linux_node_answers_what_the_stand_ins_answer_away() {
+    use std::os::fd::AsFd as _;
+
+    use fs_os_contract::{OsNode, PeerPart as _};
+
+    // the linux node has a prompt (it does not say the install helper is installed)
+    assert_eq!(code(OsNode::privilege(&LinuxNode).can_ask()), "answered");
+    let helper = LinuxNode
+        .trust_tool(Path::new(INSTALL_HELPER))
+        .expect("the helper is on the list (the harmless tool in unit tests)");
+    let command = ElevatedCommand::new(
+        &helper,
+        PlanId::from_digest(fs_core_value::Digest::from_bytes([7; 32])),
+    );
+    assert_eq!(code(LinuxNode.argv_for(&command)), "answered");
+    // the linux node reads the pid of a connected stream from the kernel
+    let (left, _right) = std::os::unix::net::UnixStream::pair().expect("a pair");
+    let facts = OsNode::peer(&LinuxNode)
+        .peer_of(left.as_fd())
+        .expect("peer facts");
+    assert_eq!(facts.pid, std::process::id());
+}
