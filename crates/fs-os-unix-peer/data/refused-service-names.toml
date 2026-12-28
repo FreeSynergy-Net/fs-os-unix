@@ -1,0 +1,8 @@
+# Names a packaged service may never run as: the accounts of the system and of its services. Data, not code (CLAUDE-2): a name is added here, never in a source file.
+names = [
+  "root", "wheel", "adm", "shadow", "disk", "sudo", "staff", "sys", "daemon", "bin", "sync", "games", "man", "lp", "mail", "news",
+  "uucp", "proxy", "kmem", "tty", "dialout", "floppy", "operator", "utmp", "video", "audio", "cdrom", "tape", "kvm", "input",
+  "systemd-journal", "systemd-network", "systemd-resolve", "systemd-timesync", "systemd-coredump", "dbus", "polkitd", "nobody",
+  "nogroup", "users", "docker", "lxd", "libvirt", "sshd", "chrony", "rpc", "rpcuser", "avahi", "colord", "gdm", "geoclue", "pipewire",
+  "tss", "unbound", "dnsmasq", "postfix", "mysql", "postgres", "redis", "ntp", "apache", "nginx", "www-data", "mem", "kmsg",
+]

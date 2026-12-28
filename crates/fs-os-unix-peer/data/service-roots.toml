@@ -1,0 +1,16 @@
+# Where a packaged service lives. The service name is `<prefix><module>`; a service.toml only ASSERTS these places, it never chooses them.
+# Data, not code (CLAUDE-2): a root is changed here, never in a source file. `{service}` is the derived service name.
+[names]
+prefix = "fs-"
+
+[roots]
+state = "/var/lib/{service}"
+config_dir = "/etc/{service}"
+tls = "/etc/{service}/tls"
+static_files = "/usr/share/{service}"
+
+[unit]
+# The address families a unit may open; a service narrows this list, never widens it.
+address_families = ["AF_UNIX", "AF_INET", "AF_INET6"]
+# The program of a unit lies below this folder (the signed package puts it there).
+program_root = "/usr/"

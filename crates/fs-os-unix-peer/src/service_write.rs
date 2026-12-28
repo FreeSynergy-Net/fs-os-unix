@@ -4,7 +4,9 @@
 //! nobody else can write and that is no link ([`check_trusted_path`] with the floor of root's state at `/etc`); the file is made
 //! with `O_EXCL|O_NOFOLLOW` as a temporary name BELOW the judged handle and moved over its final name with one `renameat`, so a
 //! reader sees the old or the new file, never half, and a link in place of the final name is replaced, never followed. The path is
-//! never used twice. The texts made by this crate carry no secret (vault placeholders stay placeholders), so the file mode is 0644.
+//! never used twice. A text without vault references carries no secret and is made 0644; a config that lists vault references gets its
+//! secrets later, so it is made 0640, owned by root with the group of the service (`fchown` and `fchmod` on the temporary file BEFORE
+//! the rename), so no secret is ever in a file that anybody can read.
 
 use std::io::Write;
 use std::os::fd::{AsFd, BorrowedFd};
@@ -12,6 +14,7 @@ use std::path::Path;
 
 use rustix::fs::{AtFlags, Mode, OFlags};
 
+use crate::service_render::Rendered;
 use crate::service_spec::is_plain_path;
 use crate::trusted_floor::{Floor, FloorRefusal};
 use crate::trusted_path::{Target, TrustedPathRefusal, check_trusted_path};
@@ -21,6 +24,18 @@ pub const FILE_MAX: usize = 64 * 1024;
 
 /// The place all service files lie below.
 const ANCHOR: &str = "/etc";
+
+/// Who may read the file.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FileMode {
+    /// 0644, owned by whoever writes (root): a text without a secret.
+    Public,
+    /// 0640, owned by root, group `gid`: a file the vault fills with secrets.
+    Secret {
+        /// The numeric group of the service (the caller reads it from the system).
+        gid: u32,
+    },
+}
 
 /// Why a service file was not written.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -42,7 +57,7 @@ pub enum WriteError {
 ///
 /// # Errors
 /// [`WriteError`] names the first rule that does not hold; nothing is left behind on a failure.
-pub fn write_service_file(path: &str, text: &str) -> Result<(), WriteError> {
+pub fn write_service_file(path: &str, text: &str, mode: FileMode) -> Result<(), WriteError> {
     if text.is_empty() || text.len() > FILE_MAX || text.contains('\0') {
         return Err(WriteError::NotAText);
     }
@@ -58,7 +73,20 @@ pub fn write_service_file(path: &str, text: &str) -> Result<(), WriteError> {
     let folder = path.parent().ok_or(WriteError::NotAPath)?;
     let floor = Floor::root_state_at(Path::new(ANCHOR)).map_err(WriteError::Anchor)?;
     let facts = check_trusted_path(folder, &floor, Target::Folder).map_err(WriteError::Folder)?;
-    write_below(facts.handle(), name, text)
+    write_below(facts.handle(), name, text, mode)
+}
+
+/// Writes a rendered config: 0640 root:`gid` when it lists vault references, 0644 when it does not.
+///
+/// # Errors
+/// [`WriteError`] as [`write_service_file`].
+pub fn write_config(path: &str, rendered: &Rendered, gid: u32) -> Result<(), WriteError> {
+    let mode = if rendered.vault_refs.is_empty() {
+        FileMode::Public
+    } else {
+        FileMode::Secret { gid }
+    };
+    write_service_file(path, &rendered.text, mode)
 }
 
 /// Makes `name` below the judged `folder` handle: a temporary file, written and synced, then moved over the final name.
@@ -66,6 +94,7 @@ pub(crate) fn write_below(
     folder: BorrowedFd<'_>,
     name: &str,
     text: &str,
+    mode: FileMode,
 ) -> Result<(), WriteError> {
     let temporary = format!(".{name}.fsnew");
     let flags = OFlags::WRONLY | OFlags::CREATE | OFlags::EXCL | OFlags::NOFOLLOW | OFlags::CLOEXEC;
@@ -73,14 +102,13 @@ pub(crate) fn write_below(
         folder,
         temporary.as_str(),
         flags,
-        Mode::from_raw_mode(0o644),
+        Mode::from_raw_mode(0o600),
     )
     .map_err(|_| WriteError::Io)?;
     let mut file = std::fs::File::from(fd);
-    let written = file
-        .write_all(text.as_bytes())
-        .and_then(|()| file.sync_all())
-        .map_err(|_| WriteError::Io);
+    let written = set_owner_and_mode(&file, mode)
+        .and_then(|()| file.write_all(text.as_bytes()).map_err(|_| WriteError::Io))
+        .and_then(|()| file.sync_all().map_err(|_| WriteError::Io));
     let moved = written.and_then(|()| {
         rustix::fs::renameat(folder, temporary.as_str(), folder, name).map_err(|_| WriteError::Io)
     });
@@ -88,4 +116,21 @@ pub(crate) fn write_below(
         let _ = rustix::fs::unlinkat(folder.as_fd(), temporary.as_str(), AtFlags::empty());
     }
     moved
+}
+
+/// Sets the owner and the mode on the open temporary file, BEFORE a byte of the text is written and before the rename.
+fn set_owner_and_mode(file: &std::fs::File, mode: FileMode) -> Result<(), WriteError> {
+    let bits = match mode {
+        FileMode::Public => 0o644,
+        FileMode::Secret { gid } => {
+            rustix::fs::fchown(
+                file,
+                Some(rustix::fs::Uid::ROOT),
+                Some(rustix::fs::Gid::from_raw(gid)),
+            )
+            .map_err(|_| WriteError::Io)?;
+            0o640
+        }
+    };
+    rustix::fs::fchmod(file, Mode::from_raw_mode(bits)).map_err(|_| WriteError::Io)
 }

@@ -6,6 +6,7 @@
 //! Limits (documented, not hidden): the unit is made for a systemd with `ProtectSystem=strict`; the start order is `network-online`;
 //! the open-files limit is 65536; the service is restarted after a failure, at most five times in a minute.
 
+use crate::service_data::roots;
 use crate::service_render::{RenderError, render_plain};
 use crate::service_spec::{ServiceSpec, is_plain_name, is_plain_path};
 
@@ -23,6 +24,8 @@ pub enum UnitError {
     NotAnArgument(String),
     /// An argument could not be rendered.
     Render(RenderError),
+    /// An address family is not one of the families the data allows (`data/service-roots.toml`, `[unit] address_families`).
+    NotAFamily(String),
 }
 
 /// What a unit says about its program (the spec says the rest).
@@ -36,6 +39,8 @@ pub struct UnitFacts {
     pub program: String,
     /// The arguments; `${service:<key>}` is replaced from the spec, a vault placeholder is refused.
     pub arguments: Vec<String>,
+    /// The address families the service opens; empty = all of the data's list; a name outside that list is refused (narrow, never widen).
+    pub address_families: Vec<String>,
 }
 
 fn plain_description(text: &str) -> bool {
@@ -61,9 +66,20 @@ pub fn unit_text(facts: &UnitFacts, spec: &ServiceSpec) -> Result<String, UnitEr
     if !is_plain_name(&facts.name) {
         return Err(UnitError::NotAName);
     }
-    if !is_plain_path(&facts.program) {
+    if !is_plain_path(&facts.program) || !facts.program.starts_with(roots().program_root.as_str()) {
         return Err(UnitError::NotAProgram);
     }
+    let allowed = &roots().address_families;
+    for family in &facts.address_families {
+        if !allowed.contains(family) {
+            return Err(UnitError::NotAFamily(family.clone()));
+        }
+    }
+    let families = if facts.address_families.is_empty() {
+        allowed.join(" ")
+    } else {
+        facts.address_families.join(" ")
+    };
     if !plain_description(&facts.description) {
         return Err(UnitError::NotADescription);
     }
@@ -88,13 +104,13 @@ pub fn unit_text(facts: &UnitFacts, spec: &ServiceSpec) -> Result<String, UnitEr
 [Service]\nType=simple\nUser={user}\nGroup={group}\nExecStart={start}\nRestart=on-failure\nRestartSec=5s\nUMask=0077\nLimitNOFILE=65536\n\
 NoNewPrivileges=true\nProtectSystem=strict\nProtectHome=true\nPrivateTmp=true\nPrivateDevices=true\nProtectKernelTunables=true\n\
 ProtectKernelModules=true\nProtectControlGroups=true\nRestrictSUIDSGID=true\nRestrictRealtime=true\nLockPersonality=true\n\
-RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX\nCapabilityBoundingSet=\nAmbientCapabilities=\n\
+RestrictAddressFamilies={families}\nCapabilityBoundingSet=\nAmbientCapabilities=\n\
 ReadWritePaths={state}\nReadOnlyPaths={statics} {tls} {config}\n\n[Install]\nWantedBy=multi-user.target\n",
         facts.description
     ))
 }
 
-/// The text of `<name>.conf` for `sysusers.d`: the group, the user with the state folder as home and no login shell.
+/// The text of `<name>.conf` for `sysusers.d`: the user (and its group of the same name) with the state folder as home and no login shell.
 ///
 /// # Errors
 /// [`UnitError::NotADescription`] for a bad description.
@@ -102,16 +118,9 @@ pub fn sysusers_text(description: &str, spec: &ServiceSpec) -> Result<String, Un
     if !plain_description(description) {
         return Err(UnitError::NotADescription);
     }
-    let (user, group, home) = (spec.user(), spec.group(), spec.state_dir());
-    let mut text = String::new();
-    if user != group {
-        text.push_str(&format!("g {group} -\n"));
-    }
-    text.push_str(&format!(
+    // The spec derives ONE name for the user and the group, so `u` makes both (a user has a group of the same name).
+    let (user, home) = (spec.user(), spec.state_dir());
+    Ok(format!(
         "u {user} - \"{description}\" {home} /usr/sbin/nologin\n"
-    ));
-    if user != group {
-        text.push_str(&format!("m {user} {group}\n"));
-    }
-    Ok(text)
+    ))
 }

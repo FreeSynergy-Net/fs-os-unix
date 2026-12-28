@@ -10,19 +10,19 @@ use fs_os_unix_peer::{
 
 const SERVICE: &str = r#"
 [service]
-user = "kanidmd"
-group = "kanidmd"
-config_path = "/etc/kanidmd/server.toml"
-tls_dir = "/etc/kanidmd/tls"
-state_dir = "/srv/freesynergy/kanidm"
-static_dir = "/usr/share/kanidmd/static"
+user = "fs-kanidm"
+group = "fs-kanidm"
+config_path = "/etc/fs-kanidm/server.toml"
+tls_dir = "/etc/fs-kanidm/tls"
+state_dir = "/var/lib/fs-kanidm"
+static_dir = "/usr/share/fs-kanidm"
 "#;
 
 const TEMPLATE: &str = "domain = \"${vault:fs/kanidm/domain}\"\ndb_path = \"${service:state_dir}/kanidm.db\"\n\
 tls_chain = \"${service:tls_dir}/chain.pem\"\ntls_key = \"${vault:fs/kanidm/tls-key#file}\"\npath = \"${service:state_dir}/backups/\"\n";
 
 fn spec() -> ServiceSpec {
-    ServiceSpec::parse(SERVICE).expect("the service of the package")
+    ServiceSpec::parse(SERVICE, "kanidm").expect("the service of the package")
 }
 
 fn facts() -> UnitFacts {
@@ -35,38 +35,40 @@ fn facts() -> UnitFacts {
             "-c".to_owned(),
             "${service:config_path}".to_owned(),
         ],
+        address_families: Vec::new(),
     }
 }
 
 #[test]
 fn the_spec_of_the_package_is_read() {
     let spec = spec();
-    assert_eq!((spec.user(), spec.group()), ("kanidmd", "kanidmd"));
-    assert_eq!(spec.config_path(), "/etc/kanidmd/server.toml");
-    assert_eq!(spec.state_dir(), "/srv/freesynergy/kanidm");
+    assert_eq!((spec.user(), spec.group()), ("fs-kanidm", "fs-kanidm"));
+    assert_eq!(spec.config_path(), "/etc/fs-kanidm/server.toml");
+    assert_eq!(spec.state_dir(), "/var/lib/fs-kanidm");
 }
 
 #[test]
 fn a_spec_that_breaks_a_rule_is_refused_with_the_key() {
-    let with = |from: &str, to: &str| ServiceSpec::parse(&SERVICE.replace(from, to)).err();
+    let with =
+        |from: &str, to: &str| ServiceSpec::parse(&SERVICE.replace(from, to), "kanidm").err();
     assert_eq!(
-        ServiceSpec::parse("= nope").err(),
+        ServiceSpec::parse("= nope", "kanidm").err(),
         Some(ServiceSpecError::NotToml)
     );
     assert_eq!(
-        ServiceSpec::parse("x = 1").err(),
+        ServiceSpec::parse("x = 1", "kanidm").err(),
         Some(ServiceSpecError::NoServiceTable)
     );
     assert_eq!(
-        with("user = \"kanidmd\"\n", ""),
+        with("user = \"fs-kanidm\"\n", ""),
         Some(ServiceSpecError::Missing("user"))
     );
     assert_eq!(
-        with("user = \"kanidmd\"", "user = \"Kanidm D\""),
+        with("user = \"fs-kanidm\"", "user = \"Kanidm D\""),
         Some(ServiceSpecError::NotAName("user"))
     );
     assert_eq!(
-        with("user = \"kanidmd\"", "user = 7"),
+        with("user = \"fs-kanidm\"", "user = 7"),
         Some(ServiceSpecError::WrongKey("user".to_owned()))
     );
     assert_eq!(
@@ -83,9 +85,9 @@ fn a_spec_that_breaks_a_rule_is_refused_with_the_key() {
         "/etc/a\"b",
         "/etc/$x",
     ] {
-        let text = SERVICE.replace("/etc/kanidmd/server.toml", bad);
+        let text = SERVICE.replace("/etc/fs-kanidm/server.toml", bad);
         assert_eq!(
-            ServiceSpec::parse(&text).err(),
+            ServiceSpec::parse(&text, "kanidm").err(),
             Some(ServiceSpecError::NotAPath("config_path")),
             "{bad}"
         );
@@ -98,12 +100,12 @@ fn the_template_is_rendered_and_the_vault_placeholders_stay() {
     assert!(
         rendered
             .text
-            .contains("db_path = \"/srv/freesynergy/kanidm/kanidm.db\"")
+            .contains("db_path = \"/var/lib/fs-kanidm/kanidm.db\"")
     );
     assert!(
         rendered
             .text
-            .contains("tls_chain = \"/etc/kanidmd/tls/chain.pem\"")
+            .contains("tls_chain = \"/etc/fs-kanidm/tls/chain.pem\"")
     );
     assert!(rendered.text.contains("${vault:fs/kanidm/tls-key#file}"));
     assert!(!rendered.text.contains("${service:"));
@@ -150,7 +152,7 @@ fn a_text_that_may_not_name_the_vault_refuses_it() {
     );
     assert_eq!(
         render_plain("${service:group}", &spec()).as_deref(),
-        Ok("kanidmd")
+        Ok("fs-kanidm")
     );
 }
 
@@ -158,14 +160,14 @@ fn a_text_that_may_not_name_the_vault_refuses_it() {
 fn the_unit_carries_the_spec_and_the_hardening() {
     let unit = unit_text(&facts(), &spec()).expect("a unit");
     for line in [
-        "User=kanidmd",
-        "Group=kanidmd",
-        "ExecStart=/usr/sbin/kanidmd server -c /etc/kanidmd/server.toml",
+        "User=fs-kanidm",
+        "Group=fs-kanidm",
+        "ExecStart=/usr/sbin/kanidmd server -c /etc/fs-kanidm/server.toml",
         "NoNewPrivileges=true",
         "ProtectSystem=strict",
         "PrivateTmp=true",
-        "ReadWritePaths=/srv/freesynergy/kanidm",
-        "ReadOnlyPaths=/usr/share/kanidmd/static /etc/kanidmd/tls /etc/kanidmd/server.toml",
+        "ReadWritePaths=/var/lib/fs-kanidm",
+        "ReadOnlyPaths=/usr/share/fs-kanidm /etc/fs-kanidm/tls /etc/fs-kanidm/server.toml",
         "Restart=on-failure",
         "WantedBy=multi-user.target",
     ] {
@@ -191,6 +193,15 @@ fn a_unit_with_a_value_that_is_not_plain_is_refused() {
         Some(UnitError::NotAProgram)
     );
     assert_eq!(
+        with(&|f| f.program = "/tmp/kanidmd".to_owned()),
+        Some(UnitError::NotAProgram),
+        "the program lies below /usr"
+    );
+    assert_eq!(
+        with(&|f| f.address_families = vec!["AF_PACKET".to_owned()]),
+        Some(UnitError::NotAFamily("AF_PACKET".to_owned()))
+    );
+    assert_eq!(
         with(&|f| f.description = "a\nExecStartPre=/bin/sh".to_owned()),
         Some(UnitError::NotADescription)
     );
@@ -207,17 +218,12 @@ fn a_unit_with_a_value_that_is_not_plain_is_refused() {
 }
 
 #[test]
-fn the_sysusers_file_makes_the_user_and_the_group() {
+fn the_sysusers_file_makes_the_user_and_its_group() {
     let same = sysusers_text("Kanidm service", &spec()).expect("a file");
     assert_eq!(
         same,
-        "u kanidmd - \"Kanidm service\" /srv/freesynergy/kanidm /usr/sbin/nologin\n"
+        "u fs-kanidm - \"Kanidm service\" /var/lib/fs-kanidm /usr/sbin/nologin\n"
     );
-    let other = ServiceSpec::parse(&SERVICE.replace("group = \"kanidmd\"", "group = \"idm\""))
-        .expect("another group");
-    let text = sysusers_text("Kanidm service", &other).expect("a file");
-    assert_eq!(text.lines().next(), Some("g idm -"));
-    assert!(text.lines().any(|l| l == "m kanidmd idm"));
     assert_eq!(
         sysusers_text("a \"b\"", &spec()),
         Err(UnitError::NotADescription)
@@ -227,8 +233,8 @@ fn the_sysusers_file_makes_the_user_and_the_group() {
 #[cfg(any(target_os = "linux", target_os = "android"))]
 #[test]
 fn the_writer_refuses_what_is_not_a_clean_file_below_etc() {
-    use fs_os_unix_peer::{WriteError, write_service_file};
-    let refused = |path: &str, text: &str| write_service_file(path, text).err();
+    use fs_os_unix_peer::{FileMode, WriteError, write_service_file};
+    let refused = |path: &str, text: &str| write_service_file(path, text, FileMode::Public).err();
     assert_eq!(refused("etc/x.conf", "a"), Some(WriteError::NotAPath));
     assert_eq!(refused("/usr/lib/x.conf", "a"), Some(WriteError::NotAPath));
     assert_eq!(

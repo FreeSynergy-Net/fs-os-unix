@@ -7,7 +7,7 @@ use std::os::unix::fs::symlink;
 
 use rustix::fs::{Mode, OFlags};
 
-use crate::service_write::write_below;
+use crate::service_write::{FileMode, write_below};
 
 fn handle(dir: &std::path::Path) -> rustix::fd::OwnedFd {
     rustix::fs::open(
@@ -22,12 +22,24 @@ fn handle(dir: &std::path::Path) -> rustix::fd::OwnedFd {
 fn a_file_is_made_whole_and_an_old_one_is_replaced() {
     let dir = tempfile::tempdir().expect("a folder");
     let folder = handle(dir.path());
-    write_below(rustix::fd::AsFd::as_fd(&folder), "a.conf", "one\n").expect("written");
+    write_below(
+        rustix::fd::AsFd::as_fd(&folder),
+        "a.conf",
+        "one\n",
+        FileMode::Public,
+    )
+    .expect("written");
     assert_eq!(
         std::fs::read_to_string(dir.path().join("a.conf")).expect("a file"),
         "one\n"
     );
-    write_below(rustix::fd::AsFd::as_fd(&folder), "a.conf", "two\n").expect("replaced");
+    write_below(
+        rustix::fd::AsFd::as_fd(&folder),
+        "a.conf",
+        "two\n",
+        FileMode::Public,
+    )
+    .expect("replaced");
     assert_eq!(
         std::fs::read_to_string(dir.path().join("a.conf")).expect("a file"),
         "two\n"
@@ -47,7 +59,13 @@ fn a_link_in_place_of_the_file_is_replaced_not_followed() {
     std::fs::write(&target, "keep").expect("a file");
     symlink(&target, dir.path().join("a.conf")).expect("a link");
     let folder = handle(dir.path());
-    write_below(rustix::fd::AsFd::as_fd(&folder), "a.conf", "new\n").expect("written");
+    write_below(
+        rustix::fd::AsFd::as_fd(&folder),
+        "a.conf",
+        "new\n",
+        FileMode::Public,
+    )
+    .expect("written");
     assert_eq!(
         std::fs::read_to_string(&target).expect("the victim"),
         "keep"
@@ -64,7 +82,65 @@ fn a_taken_temporary_name_stops_the_write_and_leaves_it_alone() {
     let dir = tempfile::tempdir().expect("a folder");
     std::fs::write(dir.path().join(".a.conf.fsnew"), "other").expect("a file");
     let folder = handle(dir.path());
-    let refused = write_below(rustix::fd::AsFd::as_fd(&folder), "a.conf", "x\n");
+    let refused = write_below(
+        rustix::fd::AsFd::as_fd(&folder),
+        "a.conf",
+        "x\n",
+        FileMode::Public,
+    );
     assert!(refused.is_err());
     assert!(!dir.path().join("a.conf").exists());
+}
+
+#[test]
+fn a_public_file_is_0644_whatever_the_umask() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().expect("a folder");
+    let folder = handle(dir.path());
+    write_below(
+        rustix::fd::AsFd::as_fd(&folder),
+        "a.conf",
+        "x\n",
+        FileMode::Public,
+    )
+    .expect("written");
+    let mode = std::fs::metadata(dir.path().join("a.conf"))
+        .expect("a file")
+        .permissions()
+        .mode();
+    assert_eq!(mode & 0o777, 0o644);
+}
+
+/// A secret file is 0640 root:group. Only root may give a file to another group: a person who is not root gets the refusal and NO
+/// file (not even a temporary one); the root run of this row is the CI job that runs as root (card: a root-owned test root).
+#[test]
+fn a_secret_file_is_0640_with_the_group_or_it_is_not_made_at_all() {
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
+    let dir = tempfile::tempdir().expect("a folder");
+    let folder = handle(dir.path());
+    let gid = rustix::process::getgid().as_raw();
+    let made = write_below(
+        rustix::fd::AsFd::as_fd(&folder),
+        "s.conf",
+        "secret\n",
+        FileMode::Secret { gid },
+    );
+    if rustix::process::getuid().is_root() {
+        made.expect("written");
+        let meta = std::fs::metadata(dir.path().join("s.conf")).expect("a file");
+        assert_eq!(
+            (meta.permissions().mode() & 0o777, meta.uid(), meta.gid()),
+            (0o640, 0, gid)
+        );
+    } else {
+        assert!(
+            made.is_err(),
+            "a person who is not root cannot give a file to root"
+        );
+        assert_eq!(
+            std::fs::read_dir(dir.path()).expect("a list").count(),
+            0,
+            "nothing is left behind"
+        );
+    }
 }
