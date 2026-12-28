@@ -7,6 +7,7 @@
 use std::io::Read;
 use std::path::Path;
 
+use crate::service_spec::ServiceSpec;
 use crate::service_write::WriteError;
 use crate::trusted_floor::Floor;
 use crate::trusted_path::{Target, check_trusted_path};
@@ -40,5 +41,28 @@ pub(crate) fn group_id(name: &str) -> Result<u32, WriteError> {
     match gid_in(&text, name) {
         Some(gid) if gid != 0 => Ok(gid),
         _ => Err(WriteError::UnknownGroup),
+    }
+}
+
+/// The group of a service, only ever the group a [`ServiceSpec`] derived (`fs-<module>`): no other name and no number can be given.
+///
+/// A caller cannot make one from a name or a number:
+/// ```compile_fail
+/// let _ = fs_os_unix_peer::ServiceGroup("wheel".to_owned());
+/// ```
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ServiceGroup(String);
+
+impl ServiceGroup {
+    /// The group of the service the spec describes.
+    #[must_use]
+    pub fn of(spec: &ServiceSpec) -> Self {
+        Self(spec.group().to_owned())
+    }
+
+    /// The name of the group.
+    #[must_use]
+    pub fn name(&self) -> &str {
+        &self.0
     }
 }

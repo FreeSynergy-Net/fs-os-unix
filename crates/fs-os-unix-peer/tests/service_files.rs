@@ -234,7 +234,7 @@ fn the_sysusers_file_makes_the_user_and_its_group() {
 #[test]
 fn the_writer_refuses_what_is_not_a_clean_file_below_etc() {
     use fs_os_unix_peer::{FileMode, WriteError, write_service_file};
-    let refused = |path: &str, text: &str| write_service_file(path, text, FileMode::Public).err();
+    let refused = |path: &str, text: &str| write_service_file(path, text, &FileMode::Public).err();
     assert_eq!(refused("etc/x.conf", "a"), Some(WriteError::NotAPath));
     assert_eq!(refused("/usr/lib/x.conf", "a"), Some(WriteError::NotAPath));
     assert_eq!(
@@ -251,5 +251,34 @@ fn the_writer_refuses_what_is_not_a_clean_file_below_etc() {
     assert!(
         matches!(missing, Some(WriteError::Folder(_) | WriteError::Anchor(_))),
         "{missing:?}"
+    );
+}
+
+/// The group of a secret file is the group the spec derived: a spec with a system group (wheel, adm) is refused when it is read, and
+/// the writer takes no name and no number from its caller (a raw number cannot be given: the compile_fail row of `ServiceGroup`).
+#[test]
+fn the_group_of_a_secret_file_is_the_group_of_the_spec() {
+    use fs_os_unix_peer::ServiceGroup;
+    let with =
+        |from: &str, to: &str| ServiceSpec::parse(&SERVICE.replace(from, to), "kanidm").err();
+    for group in ["wheel", "adm", "root", "shadow"] {
+        assert!(
+            with("group = \"fs-kanidm\"", &format!("group = \"{group}\"")).is_some(),
+            "{group}"
+        );
+    }
+    assert_eq!(ServiceGroup::of(&spec()).name(), "fs-kanidm");
+}
+
+/// `write_config` writes only to the config path of its spec; a different path is refused before any folder is looked at, so the row
+/// needs no root.
+#[cfg(any(target_os = "linux", target_os = "android"))]
+#[test]
+fn write_config_writes_only_where_the_spec_says() {
+    use fs_os_unix_peer::{WriteError, write_config};
+    let rendered = render_config(TEMPLATE, &spec()).expect("a template");
+    assert_eq!(
+        write_config("/etc/other/server.toml", &rendered, &spec()),
+        Err(WriteError::NotAPath)
     );
 }

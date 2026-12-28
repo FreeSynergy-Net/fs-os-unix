@@ -59,10 +59,11 @@ pub use nodes::local_link;
 pub use nodes::this_node;
 pub use platform::{PlatformWords, TripleRow, WordsError};
 pub use random::random;
+#[cfg(any(target_os = "linux", target_os = "android"))]
+pub use service_group::ServiceGroup;
 pub use service_render::{RenderError, Rendered, render_config, render_plain};
 pub use service_spec::{ServiceSpec, ServiceSpecError, is_plain_name, is_plain_path};
 pub use service_unit::{UnitError, UnitFacts, sysusers_text, unit_text};
-#[cfg(any(target_os = "linux", target_os = "android"))]
 pub use service_write::{FILE_MAX, FileMode, WriteError, write_config, write_service_file};
 #[cfg(any(target_os = "linux", target_os = "android"))]
 pub use trusted_floor::FloorRefusal as ServiceFloorRefusal;

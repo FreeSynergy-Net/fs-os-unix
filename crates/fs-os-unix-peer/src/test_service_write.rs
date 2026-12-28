@@ -7,7 +7,7 @@ use std::os::unix::fs::symlink;
 
 use rustix::fs::{Mode, OFlags};
 
-use crate::service_write::{FileMode, write_below};
+use crate::service_write::{FileMode, Owner, write_below};
 
 fn handle(dir: &std::path::Path) -> rustix::fd::OwnedFd {
     rustix::fs::open(
@@ -26,7 +26,7 @@ fn a_file_is_made_whole_and_an_old_one_is_replaced() {
         rustix::fd::AsFd::as_fd(&folder),
         "a.conf",
         "one\n",
-        FileMode::Public,
+        Owner::Public,
     )
     .expect("written");
     assert_eq!(
@@ -37,7 +37,7 @@ fn a_file_is_made_whole_and_an_old_one_is_replaced() {
         rustix::fd::AsFd::as_fd(&folder),
         "a.conf",
         "two\n",
-        FileMode::Public,
+        Owner::Public,
     )
     .expect("replaced");
     assert_eq!(
@@ -63,7 +63,7 @@ fn a_link_in_place_of_the_file_is_replaced_not_followed() {
         rustix::fd::AsFd::as_fd(&folder),
         "a.conf",
         "new\n",
-        FileMode::Public,
+        Owner::Public,
     )
     .expect("written");
     assert_eq!(
@@ -86,7 +86,7 @@ fn a_taken_temporary_name_stops_the_write_and_leaves_it_alone() {
         rustix::fd::AsFd::as_fd(&folder),
         "a.conf",
         "x\n",
-        FileMode::Public,
+        Owner::Public,
     );
     assert!(refused.is_err());
     assert!(!dir.path().join("a.conf").exists());
@@ -101,7 +101,7 @@ fn a_public_file_is_0644_whatever_the_umask() {
         rustix::fd::AsFd::as_fd(&folder),
         "a.conf",
         "x\n",
-        FileMode::Public,
+        Owner::Public,
     )
     .expect("written");
     let mode = std::fs::metadata(dir.path().join("a.conf"))
@@ -123,7 +123,7 @@ fn a_secret_file_is_0640_with_the_group_or_it_is_not_made_at_all() {
         rustix::fd::AsFd::as_fd(&folder),
         "s.conf",
         "secret\n",
-        FileMode::Secret { gid },
+        Owner::Group(gid),
     );
     if rustix::process::getuid().is_root() {
         made.expect("written");
@@ -152,13 +152,13 @@ fn a_text_with_a_vault_placeholder_is_never_public() {
     use crate::service_write::{WriteError, write_service_file};
     for text in ["token = \"${vault:kanidm/token}\"\n", "a\n${vault:x}\n"] {
         assert_eq!(
-            write_service_file("/etc/fs-x/x.conf", text, FileMode::Public),
+            write_service_file("/etc/fs-x/x.conf", text, &FileMode::Public),
             Err(WriteError::SecretInPublic)
         );
     }
     // A text without a placeholder passes this check and meets the next one (the folder is not there).
     assert_ne!(
-        write_service_file("/etc/fs-x/x.conf", "plain\n", FileMode::Public),
+        write_service_file("/etc/fs-x/x.conf", "plain\n", &FileMode::Public),
         Err(WriteError::SecretInPublic)
     );
 }
