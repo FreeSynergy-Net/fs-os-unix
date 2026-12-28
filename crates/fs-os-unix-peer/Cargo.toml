@@ -13,6 +13,8 @@ readme = "README.md"
 fs-os-contract = { version = "0.1.0", registry = "freesynergy" }
 fs-core-time = { version = "0.4.0", registry = "freesynergy" }
 fs-core-value = { version = "0.4.0", registry = "freesynergy" }
+# The service.toml of a packaged service is read with the foreign TOML parser, unchanged.
+toml = { version = "1", default-features = false, features = ["std", "parse", "serde"] }
 
 [target.'cfg(unix)'.dependencies]
 rustix = { version = "1", features = ["event", "fs", "net", "param", "process", "rand", "time"] }

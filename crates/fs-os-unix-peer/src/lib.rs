@@ -34,6 +34,11 @@ mod private_dir;
 #[cfg(any(target_os = "linux", target_os = "android"))]
 mod process_image;
 mod random;
+mod service_render;
+mod service_spec;
+mod service_unit;
+#[cfg(any(target_os = "linux", target_os = "android"))]
+mod service_write;
 #[cfg(any(target_os = "linux", target_os = "android"))]
 mod trusted_floor;
 #[cfg(any(target_os = "linux", target_os = "android"))]
@@ -51,6 +56,15 @@ pub use nodes::local_link;
 pub use nodes::this_node;
 pub use platform::{PlatformWords, TripleRow, WordsError};
 pub use random::random;
+pub use service_render::{RenderError, Rendered, render_config, render_plain};
+pub use service_spec::{ServiceSpec, ServiceSpecError, is_plain_name, is_plain_path};
+pub use service_unit::{UnitError, UnitFacts, sysusers_text, unit_text};
+#[cfg(any(target_os = "linux", target_os = "android"))]
+pub use service_write::{FILE_MAX, WriteError, write_service_file};
+#[cfg(any(target_os = "linux", target_os = "android"))]
+pub use trusted_floor::FloorRefusal as ServiceFloorRefusal;
+#[cfg(any(target_os = "linux", target_os = "android"))]
+pub use trusted_path::TrustedPathRefusal as ServiceFolderRefusal;
 
 #[cfg(all(test, unix))]
 use fs_os_contract::*;
@@ -72,6 +86,8 @@ mod test_module_folder;
 mod test_platform;
 #[cfg(all(test, any(target_os = "linux", target_os = "android")))]
 mod test_root_state;
+#[cfg(all(test, any(target_os = "linux", target_os = "android")))]
+mod test_service_write;
 #[cfg(all(test, any(target_os = "linux", target_os = "android")))]
 mod test_trusted_path;
 #[cfg(all(test, any(target_os = "linux", target_os = "android")))]
