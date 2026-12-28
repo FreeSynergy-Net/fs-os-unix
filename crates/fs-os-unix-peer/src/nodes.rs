@@ -107,15 +107,15 @@ mod unix_family {
     use std::ffi::OsStr;
     use std::path::Path;
 
+    use crate::unix_node::UnixNode;
     use fs_os_contract::Answer;
     use fs_os_contract::OsNode;
+    use fs_os_contract::sealed::Sealed;
     use fs_os_contract::{
         BootClockPart, FileHandlePart, KeyFilePart, LinkKind, LinkPart, ModuleFolderPart,
         PackageSystemPart, PeerPart, PlacesPart, PrivateFolder, PrivateFolderPart, PrivilegePart,
         ProcessImagePart, ProcessesPart, TrustedPathPart, TrustedProgramPart,
     };
-    use fs_os_contract::sealed::Sealed;
-    use crate::unix_node::UnixNode;
 
     /// The apple node: the shared POSIX parts, and everything that is apple's own is away until its node brings it.
     #[derive(Clone, Copy, Debug, Default)]
@@ -153,15 +153,15 @@ mod linux_family {
     use std::ffi::OsStr;
     use std::path::Path;
 
-    use fs_os_contract::Answer;
     use crate::linux_node::LinuxNode;
+    use crate::unix_node::UnixNode;
+    use fs_os_contract::Answer;
     use fs_os_contract::OsNode;
     use fs_os_contract::{
         BootClockPart, FileHandlePart, KeyFilePart, LinkKind, LinkPart, ModuleFolderPart,
         PackageSystemPart, PeerPart, PlacesPart, PrivateFolder, PrivateFolderPart, PrivilegePart,
         ProcessImagePart, ProcessesPart, TrustedPathPart, TrustedProgramPart,
     };
-    use crate::unix_node::UnixNode;
 
     inherit_unix!(LinuxNode);
     away_parts!(LinuxNode: PlacesPart, ProcessesPart, PackageSystemPart);

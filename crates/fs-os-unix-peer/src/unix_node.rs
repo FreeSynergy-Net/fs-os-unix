@@ -11,11 +11,11 @@ use std::path::Path;
 
 use rustix::fs::{FileType, Mode, OFlags};
 
-use fs_os_contract::{Answer, Refusal, RefusedReason};
 use crate::key_sweep::{NAME_MAX, PARTIAL, sweep};
-use fs_os_contract::{KeyFilePart, LinkKind, LinkPart, PrivateFolder, PrivateFolderPart};
 use crate::private_dir::{PrivateDirRefusal, open_private_dir};
 use fs_os_contract::sealed::Sealed;
+use fs_os_contract::{Answer, Refusal, RefusedReason};
+use fs_os_contract::{KeyFilePart, LinkKind, LinkPart, PrivateFolder, PrivateFolderPart};
 
 /// The most bytes a key file may hold.
 const KEY_FILE_MAX: usize = 64 * 1024;

@@ -10,25 +10,25 @@ use std::fs::File;
 use std::os::fd::AsFd as _;
 use std::path::{Path, PathBuf};
 
-use fs_os_contract::{Answer, AwayReason, Refusal, RefusedReason};
 use crate::boot::BootClock;
 use crate::distro::this_distro;
-use fs_os_contract::OsBorrowed;
 use crate::module_folder::{ModuleFolderRefusal, check_module_folder};
+use crate::peer::{PeerError, peer_facts, same_user};
+use crate::process_image::{ProcessImageError, process_image};
+use crate::trusted_floor::{Floor, FloorRefusal};
+use crate::trusted_open;
+use crate::trusted_path::{Target, TrustedFacts, TrustedPathRefusal, check_trusted_path};
+use crate::trusted_program::{ProgramRefusal, TrustedProgram, trust_system_tool};
+use fs_core_time::{BootId, Ticks, TicksSource as _};
+use fs_os_contract::OsBorrowed;
+use fs_os_contract::PeerFacts;
+use fs_os_contract::sealed::Sealed;
+use fs_os_contract::{Answer, AwayReason, Refusal, RefusedReason};
 use fs_os_contract::{
     BootClockPart, FileHandlePart, ImageIdentity, Install, Judged, ModuleFolder, ModuleFolderPart,
     PACKAGED_MODULES, PathFloor, PathTarget, PeerPart, ProcessImagePart, ToolIdentity,
     TrustedPathPart, TrustedProgramPart, TrustedTool,
 };
-use crate::peer::{PeerError, peer_facts, same_user};
-use crate::process_image::{ProcessImageError, process_image};
-use fs_os_contract::sealed::Sealed;
-use crate::trusted_floor::{Floor, FloorRefusal};
-use crate::trusted_open;
-use crate::trusted_path::{Target, TrustedFacts, TrustedPathRefusal, check_trusted_path};
-use crate::trusted_program::{ProgramRefusal, TrustedProgram, trust_system_tool};
-use fs_os_contract::PeerFacts;
-use fs_core_time::{BootId, Ticks, TicksSource as _};
 
 /// The Linux node (and Android: the kernel is Linux).
 #[derive(Clone, Copy, Debug, Default)]

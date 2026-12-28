@@ -8,8 +8,8 @@
 
 use std::path::{Component, Path, PathBuf};
 
-use fs_os_contract::SYSTEM_DATA;
 use crate::trusted_path::{Target, TrustedPathRefusal, check_trusted_path};
+use fs_os_contract::SYSTEM_DATA;
 
 /// Places that are never trusted, whatever a floor says: where others put files, and the system's virtual folders. The person's
 /// runtime folder lies below `/run` (so does `/run/media`); `/mnt` and `/media` show owner and mode as mount options, not as facts.

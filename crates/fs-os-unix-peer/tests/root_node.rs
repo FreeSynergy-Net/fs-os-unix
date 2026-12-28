@@ -7,7 +7,9 @@ use std::path::Path;
 use fs_os_contract::{OsNode, PathFloor, PathTarget, RootNode};
 
 fn code<T>(answer: Result<T, fs_os_contract::Refusal>) -> &'static str {
-    answer.err().map_or("answered", fs_os_contract::Refusal::code)
+    answer
+        .err()
+        .map_or("answered", fs_os_contract::Refusal::code)
 }
 
 #[test]

@@ -11,7 +11,7 @@ use std::os::unix::fs::PermissionsExt as _;
 use std::path::Path;
 
 use fs_os_contract::{Install, PathFloor, PathTarget};
-use fs_os_unix_peer::{this_node};
+use fs_os_unix_peer::this_node;
 
 fn bench() -> tempfile::TempDir {
     tempfile::tempdir_in(env!("CARGO_MANIFEST_DIR")).expect("bench folder")
@@ -22,7 +22,9 @@ fn chmod(path: &Path, mode: u32) {
 }
 
 fn code<T>(answer: Result<T, fs_os_contract::Refusal>) -> &'static str {
-    answer.err().map_or("answered", fs_os_contract::Refusal::code)
+    answer
+        .err()
+        .map_or("answered", fs_os_contract::Refusal::code)
 }
 
 #[test]

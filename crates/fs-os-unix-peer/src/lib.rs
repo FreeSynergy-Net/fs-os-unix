@@ -10,6 +10,7 @@
 #![deny(missing_docs)]
 #![warn(clippy::pedantic)]
 
+mod boot;
 #[cfg(any(target_os = "linux", target_os = "android"))]
 mod distro;
 #[cfg(unix)]
@@ -22,13 +23,12 @@ mod linux_node;
 mod linux_privilege;
 #[cfg(any(target_os = "linux", target_os = "android"))]
 mod module_folder;
-mod boot;
 mod nodes;
-mod platform;
 #[cfg(any(target_os = "linux", target_os = "android"))]
 mod peer;
 #[cfg(any(target_os = "linux", target_os = "android"))]
 mod peer_process;
+mod platform;
 #[cfg(unix)]
 mod private_dir;
 #[cfg(any(target_os = "linux", target_os = "android"))]
@@ -68,11 +68,11 @@ mod test_distro;
 mod test_linux_node;
 #[cfg(all(test, any(target_os = "linux", target_os = "android")))]
 mod test_module_folder;
+#[cfg(test)]
+mod test_platform;
 #[cfg(all(test, any(target_os = "linux", target_os = "android")))]
 mod test_root_state;
 #[cfg(all(test, any(target_os = "linux", target_os = "android")))]
 mod test_trusted_path;
 #[cfg(all(test, any(target_os = "linux", target_os = "android")))]
 mod test_trusted_program;
-#[cfg(test)]
-mod test_platform;

@@ -7,8 +7,8 @@
 
 use std::ffi::OsString;
 
-use fs_os_contract::{Answer, Refusal, RefusedReason};
 use crate::linux_node::{INSTALL_HELPER, LinuxNode};
+use fs_os_contract::{Answer, Refusal, RefusedReason};
 use fs_os_contract::{ElevatedCommand, PrivilegePart};
 
 /// The prompt tool, by its absolute path (a constant of this node, never from data).

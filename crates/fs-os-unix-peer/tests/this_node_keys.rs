@@ -20,7 +20,9 @@ fn chmod(path: &Path, mode: u32) {
 }
 
 fn code<T>(answer: Result<T, fs_os_contract::Refusal>) -> &'static str {
-    answer.err().map_or("answered", fs_os_contract::Refusal::code)
+    answer
+        .err()
+        .map_or("answered", fs_os_contract::Refusal::code)
 }
 
 #[test]
