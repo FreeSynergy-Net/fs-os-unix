@@ -15,7 +15,10 @@ use crate::key_sweep::{NAME_MAX, PARTIAL, sweep};
 use crate::private_dir::{PrivateDirRefusal, open_private_dir};
 use fs_os_contract::sealed::Sealed;
 use fs_os_contract::{Answer, Refusal, RefusedReason};
-use fs_os_contract::{KeyFilePart, LinkKind, LinkPart, PrivateFolder, PrivateFolderPart};
+use fs_os_contract::{
+    KeyFilePart, LinkKind, LinkPart, OutputFolder, OutputFolderPart, PassedFile, PrivateFolder,
+    PrivateFolderPart,
+};
 
 /// The most bytes a key file may hold.
 const KEY_FILE_MAX: usize = 64 * 1024;
@@ -47,6 +50,16 @@ impl PrivateFolderPart for UnixNode {
                     _ => RefusedReason::NotPrivate,
                 })
             })
+    }
+}
+
+impl OutputFolderPart for UnixNode {
+    fn open_output(&self, path: &Path) -> Answer<OutputFolder> {
+        crate::output_folder::open_output(path).map(|sink| OutputFolder::new(Box::new(sink)))
+    }
+
+    fn read_passed_file(&self, path: &Path, limit: u64) -> Answer<PassedFile> {
+        crate::passed_file::read_passed_file(path, limit)
     }
 }
 
