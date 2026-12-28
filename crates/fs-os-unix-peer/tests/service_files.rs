@@ -85,7 +85,7 @@ fn a_spec_that_breaks_a_rule_is_refused_with_the_key() {
         "/etc/a\"b",
         "/etc/$x",
     ] {
-        let text = SERVICE.replace("/etc/fs-kanidm/server.toml", bad);
+        let text = SERVICE.replace("/etc/fs-kanidm/server.toml", &bad.replace('"', "\\\""));
         assert_eq!(
             ServiceSpec::parse(&text, "kanidm").err(),
             Some(ServiceSpecError::NotAPath("config_path")),
@@ -255,7 +255,8 @@ fn the_writer_refuses_what_is_not_a_clean_file_below_etc() {
 }
 
 /// The group of a secret file is the group the spec derived: a spec with a system group (wheel, adm) is refused when it is read, and
-/// the writer takes no name and no number from its caller (a raw number cannot be given: the compile_fail row of `ServiceGroup`).
+/// the writer takes no name and no number from its caller (a raw number cannot be given: the `compile_fail` row of `ServiceGroup`).
+#[cfg(any(target_os = "linux", target_os = "android"))]
 #[test]
 fn the_group_of_a_secret_file_is_the_group_of_the_spec() {
     use fs_os_unix_peer::ServiceGroup;

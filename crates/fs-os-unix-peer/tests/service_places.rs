@@ -94,7 +94,7 @@ fn a_config_that_names_the_vault_is_listed_so_that_it_is_written_0640() {
     let secret = render_config("key = \"${vault:fs/kanidm/key}\"\n", &spec).expect("a config");
     assert_eq!(secret.vault_refs, ["fs/kanidm/key"]);
     let plain = render_config("db = \"${service:state_dir}/x.db\"\n", &spec).expect("a config");
-    assert!(plain.vault_refs.is_empty());
+    assert_eq!(plain.vault_refs, [] as [String; 0]);
     assert_eq!(
         render_config("a = \"${vault:}\"", &spec).err(),
         Some(RenderError::BadVaultRef(String::new()))
