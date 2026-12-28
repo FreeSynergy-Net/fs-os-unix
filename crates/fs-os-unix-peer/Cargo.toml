@@ -1,0 +1,27 @@
+[package]
+name = "fs-os-unix-peer"
+description = "The Unix and Linux family of the OS contract: the boot id and counter, the peer of a Unix socket, the same-user rule, the private folder, the trusted path and program, the process image and the distro, each read once through an open handle"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+readme = "README.md"
+
+[dependencies]
+fs-os-contract = { version = "0.1.0", registry = "freesynergy" }
+fs-core-time = { version = "0.4.0", registry = "freesynergy" }
+fs-core-value = { version = "0.4.0", registry = "freesynergy" }
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", features = ["event", "fs", "net", "param", "process", "rand", "time"] }
+
+[dev-dependencies]
+sha2 = "0.11"
+tempfile = "3"
+rustix = { version = "1", features = ["fs"] }
+
+[lints.rust]
+# The dev-only fakes of `fs-os-contract` sit behind the rustc cfg `fs_os_fake`, which only a test run sets (RUSTFLAGS), never a Cargo.toml of a dependent.
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(fs_os_fake)'] }

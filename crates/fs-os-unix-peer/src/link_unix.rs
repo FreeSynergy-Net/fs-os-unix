@@ -1,0 +1,40 @@
+//! The Unix stream as a link: the first node-made `Duplex`.
+//!
+//! Pattern: Adapter - a connected `UnixStream` is wrapped in a local type that is a `Duplex`; its own descriptor is the `end` the peer part
+//! reads. Only the `fs-os-*` family implements the sealed trait (a tool check keeps it so), so no other crate hands the connector a stream
+//! that lies about its end.
+
+use std::io::{self, Read, Write};
+use std::os::fd::AsFd as _;
+use std::os::unix::net::UnixStream;
+
+use fs_os_contract::Duplex;
+use fs_os_contract::OsBorrowed;
+use fs_os_contract::sealed::Sealed;
+
+/// A connected local stream of the Unix families.
+pub(crate) struct UnixLink(pub(crate) UnixStream);
+
+impl Read for UnixLink {
+    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+        self.0.read(buffer)
+    }
+}
+
+impl Write for UnixLink {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        self.0.write(bytes)
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        self.0.flush()
+    }
+}
+
+impl Sealed for UnixLink {}
+
+impl Duplex for UnixLink {
+    fn end(&self) -> OsBorrowed<'_> {
+        self.0.as_fd()
+    }
+}

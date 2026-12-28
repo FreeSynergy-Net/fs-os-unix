@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/fs-os-unix-way"]
+members = ["crates/fs-os-unix-way", "crates/fs-os-unix-peer"]
 
 [workspace.package]
 version = "0.0.1"
