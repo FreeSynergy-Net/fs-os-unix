@@ -192,12 +192,11 @@ impl UnixSink {
             let mut reached = true;
             for name in folders {
                 let dir = here.as_ref().map_or_else(|| self.root.as_fd(), AsFd::as_fd);
-                match open_folder_at(&dir, name) {
-                    Ok(next) => here = Some(next),
-                    Err(_) => {
-                        reached = false;
-                        break;
-                    }
+                if let Ok(next) = open_folder_at(&dir, name) {
+                    here = Some(next);
+                } else {
+                    reached = false;
+                    break;
                 }
             }
             if reached {
