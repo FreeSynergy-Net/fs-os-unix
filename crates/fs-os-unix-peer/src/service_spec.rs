@@ -4,7 +4,7 @@
 //! texts made from a spec (unit, sysusers, config) can never carry a space, a quote, a `%`, a `$` or a line break of the data.
 //! The spec is data of the package: the one place of the values, typed nowhere else.
 
-use std::path::{Component, Path};
+use std::path::Path;
 
 use crate::service_data::{is_refused_name, place, roots};
 
@@ -74,20 +74,15 @@ pub fn is_plain_name(text: &str) -> bool {
 /// Whether `text` is an absolute, clean path of plain characters that is not the root.
 #[must_use]
 pub fn is_plain_path(text: &str) -> bool {
+    // Pure text rules, the same on every system: the paths of a service file are POSIX paths, never read through the host's own path type.
     let plain = text
         .bytes()
         .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-' | b'/'));
-    let path = Path::new(text);
-    let clean = path
-        .components()
-        .all(|part| matches!(part, Component::RootDir | Component::Normal(_)));
-    plain
-        && clean
-        && text.len() <= PATH_MAX
-        && path.is_absolute()
-        && !text.ends_with('/')
-        && !text.contains("//")
-        && path.components().count() > 1
+    let clean = text.strip_prefix('/').is_some_and(|rest| {
+        rest.split('/')
+            .all(|part| !part.is_empty() && part != "." && part != "..")
+    });
+    plain && clean && text.len() <= PATH_MAX && text.len() > 1
 }
 
 /// The service name of the package `module`: `<prefix><module>`, a plain name that is not an account of the system.
