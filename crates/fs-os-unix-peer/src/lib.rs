@@ -52,7 +52,7 @@ pub use nodes::this_node;
 pub use platform::{PlatformWords, TripleRow, WordsError};
 pub use random::random;
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 use fs_os_contract::*;
 #[cfg(all(test, any(target_os = "linux", target_os = "android")))]
 use {

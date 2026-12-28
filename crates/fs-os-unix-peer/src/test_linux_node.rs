@@ -158,7 +158,7 @@ fn the_id_of_a_plan_is_the_domain_separated_sha256_of_its_exact_bytes() {
 fn the_linux_node_answers_what_the_stand_ins_answer_away() {
     use std::os::fd::AsFd as _;
 
-    use fs_os_contract::{OsNode, PeerPart as _};
+    use fs_os_contract::OsNode;
 
     // the linux node has a prompt (it does not say the install helper is installed)
     assert_eq!(code(OsNode::privilege(&LinuxNode).can_ask()), "answered");

@@ -238,8 +238,8 @@ fn code_nodes() -> Vec<(String, String, Option<&'static str>)> {
 fn every_code_node_is_a_data_node_and_never_contradicts_its_data_parent() {
     let w = words();
     let nodes = code_nodes();
-    // the scan sees the nodes of nodes.rs (the unix, apple, linux and android node), so a renamed macro cannot empty this row
-    assert!(nodes.len() >= 4, "{nodes:?}");
+    // the scan sees the nodes of nodes.rs (the unix, apple and linux node; the android and the other away stand-ins are in fs-os-contract), so a renamed macro cannot empty this row
+    assert!(nodes.len() >= 3, "{nodes:?}");
     for (ty, name, delegates_to) in &nodes {
         let chain = w
             .chain(name)

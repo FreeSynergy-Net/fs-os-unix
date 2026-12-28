@@ -7,8 +7,6 @@
 //! answer), an apple build the apple node, another Unix build the shared Unix node, every other family the root (all away).
 
 use fs_os_contract::OsNode;
-#[cfg(all(not(unix), not(target_env = "ohos")))]
-use fs_os_contract::RootNode;
 /// Implements the parts a node takes from the node it extends: the private folder, the key file and the kind of link.
 #[cfg(unix)]
 macro_rules! inherit_from {
