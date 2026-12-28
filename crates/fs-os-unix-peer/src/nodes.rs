@@ -29,6 +29,14 @@ macro_rules! inherit_from {
                 $parent.kind()
             }
         }
+        impl OutputFolderPart for $node {
+            fn open_output(&self, path: &Path) -> Answer<OutputFolder> {
+                $parent.open_output(path)
+            }
+            fn read_passed_file(&self, path: &Path, limit: u64) -> Answer<PassedFile> {
+                $parent.read_passed_file(path, limit)
+            }
+        }
     };
 }
 
@@ -96,6 +104,9 @@ macro_rules! os_node {
             fn package_system(&self) -> &dyn PackageSystemPart {
                 self
             }
+            fn output_folder(&self) -> &dyn OutputFolderPart {
+                self
+            }
         }
     };
 }
@@ -111,8 +122,9 @@ mod unix_family {
     use fs_os_contract::sealed::Sealed;
     use fs_os_contract::{
         BootClockPart, FileHandlePart, KeyFilePart, LinkKind, LinkPart, ModuleFolderPart,
-        PackageSystemPart, PeerPart, PlacesPart, PrivateFolder, PrivateFolderPart, PrivilegePart,
-        ProcessImagePart, ProcessesPart, TrustedPathPart, TrustedProgramPart,
+        OutputFolder, OutputFolderPart, PackageSystemPart, PassedFile, PeerPart, PlacesPart,
+        PrivateFolder, PrivateFolderPart, PrivilegePart, ProcessImagePart, ProcessesPart,
+        TrustedPathPart, TrustedProgramPart,
     };
 
     /// The apple node: the shared POSIX parts, and everything that is apple's own is away until its node brings it.
@@ -157,8 +169,9 @@ mod linux_family {
     use fs_os_contract::OsNode;
     use fs_os_contract::{
         BootClockPart, FileHandlePart, KeyFilePart, LinkKind, LinkPart, ModuleFolderPart,
-        PackageSystemPart, PeerPart, PlacesPart, PrivateFolder, PrivateFolderPart, PrivilegePart,
-        ProcessImagePart, ProcessesPart, TrustedPathPart, TrustedProgramPart,
+        OutputFolder, OutputFolderPart, PackageSystemPart, PassedFile, PeerPart, PlacesPart,
+        PrivateFolder, PrivateFolderPart, PrivilegePart, ProcessImagePart, ProcessesPart,
+        TrustedPathPart, TrustedProgramPart,
     };
 
     inherit_unix!(LinuxNode);
