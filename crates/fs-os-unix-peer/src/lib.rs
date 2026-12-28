@@ -35,6 +35,8 @@ mod private_dir;
 mod process_image;
 mod random;
 mod service_data;
+#[cfg(any(target_os = "linux", target_os = "android"))]
+mod service_group;
 mod service_render;
 mod service_spec;
 mod service_unit;

@@ -144,3 +144,37 @@ fn a_secret_file_is_0640_with_the_group_or_it_is_not_made_at_all() {
         );
     }
 }
+
+/// A text with a vault placeholder is never written with the public mode: the refusal comes before any path or folder is looked at,
+/// so the row needs no root.
+#[test]
+fn a_text_with_a_vault_placeholder_is_never_public() {
+    use crate::service_write::{WriteError, write_service_file};
+    for text in ["token = \"${vault:kanidm/token}\"\n", "a\n${vault:x}\n"] {
+        assert_eq!(
+            write_service_file("/etc/fs-x/x.conf", text, FileMode::Public),
+            Err(WriteError::SecretInPublic)
+        );
+    }
+    // A text without a placeholder passes this check and meets the next one (the folder is not there).
+    assert_ne!(
+        write_service_file("/etc/fs-x/x.conf", "plain\n", FileMode::Public),
+        Err(WriteError::SecretInPublic)
+    );
+}
+
+/// The group is found by name in the group file text; root's group, a missing name and a broken line give nothing.
+#[test]
+fn a_group_is_found_by_name_and_root_is_refused() {
+    use crate::service_group::gid_in;
+    let file = "root:x:0:\nfs-kanidm:x:975:\nbroken\nfs-bad:x:notanumber:\n";
+    assert_eq!(gid_in(file, "fs-kanidm"), Some(975));
+    assert_eq!(gid_in(file, "fs-other"), None);
+    assert_eq!(gid_in(file, "fs-bad"), None);
+    assert_eq!(gid_in(file, "fs-kanidm:x"), None);
+    assert_eq!(
+        gid_in(file, "root"),
+        Some(0),
+        "the parser says 0; group_id refuses it"
+    );
+}

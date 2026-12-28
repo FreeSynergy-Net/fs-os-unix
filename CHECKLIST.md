@@ -2,6 +2,7 @@
 
 What is left to complete this repo (English; public, no internal notes).
 
+- [ ] Card (28.12.2026): the installer (a later head) refuses an existing account or group `fs-<module>` that its own record does not name, so a service never takes over a person's or another service's account.
 - [ ] Card (28.12.2026): the service.toml of `fs-service-kanidm` (C3) says user `kanidmd` and state `/srv/freesynergy/kanidm`; `ServiceSpec::parse(text, "kanidm")` derives user `fs-kanidm`, state `/var/lib/fs-kanidm`, config below `/etc/fs-kanidm`, static `/usr/share/fs-kanidm` and refuses the file as it is (`NameNotDerived`, `PathNotPlaced`). The owner of the file changes it to the derived values, or `data/service-roots.toml` gets a named exception; nothing of Kanidm is written in code.
 - [ ] Card (28.12.2026): the program of the unit must be the program of the SIGNED package: today the unit only requires a clean path below `/usr/` (`data/service-roots.toml`, `program_root`); the proof that the file is the one the package installed belongs to the installer (hash of the staged file) and is asserted by the spec once the package carries it.
 - [ ] Card (28.12.2026): the folder is not synced after the `renameat` (the judged folder handle is an `O_PATH` handle, `fsync` of it is refused); a second open of the folder by `openat(".")` below the same handle gives a syncable handle, to do with the rows over a root-owned test root.

@@ -49,6 +49,10 @@ pub enum WriteError {
     Anchor(FloorRefusal),
     /// The folder is not trusted: the first rule that does not hold.
     Folder(TrustedPathRefusal),
+    /// A text with a `${vault:` placeholder was offered with the public mode: it would go out readable by everybody.
+    SecretInPublic,
+    /// The group of the service is not in root's group file, or it is root's own group.
+    UnknownGroup,
     /// The file could not be made, written or moved into place.
     Io,
 }
@@ -60,6 +64,9 @@ pub enum WriteError {
 pub fn write_service_file(path: &str, text: &str, mode: FileMode) -> Result<(), WriteError> {
     if text.is_empty() || text.len() > FILE_MAX || text.contains('\0') {
         return Err(WriteError::NotAText);
+    }
+    if mode == FileMode::Public && text.contains("${vault:") {
+        return Err(WriteError::SecretInPublic);
     }
     if !is_plain_path(path) || !Path::new(path).starts_with(ANCHOR) {
         return Err(WriteError::NotAPath);
@@ -76,15 +83,18 @@ pub fn write_service_file(path: &str, text: &str, mode: FileMode) -> Result<(), 
     write_below(facts.handle(), name, text, mode)
 }
 
-/// Writes a rendered config: 0640 root:`gid` when it lists vault references, 0644 when it does not.
+/// Writes a rendered config: 0640 root:`group` when it lists vault references, 0644 when it does not. The group is given BY NAME and
+/// its number is read from root's group file; the group of root is refused.
 ///
 /// # Errors
-/// [`WriteError`] as [`write_service_file`].
-pub fn write_config(path: &str, rendered: &Rendered, gid: u32) -> Result<(), WriteError> {
+/// [`WriteError`] as [`write_service_file`]; [`WriteError::UnknownGroup`] when the group cannot be resolved.
+pub fn write_config(path: &str, rendered: &Rendered, group: &str) -> Result<(), WriteError> {
     let mode = if rendered.vault_refs.is_empty() {
         FileMode::Public
     } else {
-        FileMode::Secret { gid }
+        FileMode::Secret {
+            gid: crate::service_group::group_id(group)?,
+        }
     };
     write_service_file(path, &rendered.text, mode)
 }
