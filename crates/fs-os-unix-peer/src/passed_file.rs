@@ -12,7 +12,7 @@ use std::path::Path;
 use rustix::fs::{CWD, FileType, Mode, OFlags};
 use rustix::io::Errno;
 
-use fs_os_contract::{Answer, PassedFile, Refusal, RefusedReason};
+use fs_core_os::{Answer, PassedFile, Refusal, RefusedReason};
 
 fn refused<T>(reason: RefusedReason) -> Answer<T> {
     Err(Refusal::Refused(reason))

@@ -9,7 +9,7 @@ use std::fs;
 use std::os::unix::fs::symlink;
 use std::path::Path;
 
-use fs_os_contract::{Answer, OutputFolder, PassedFile, Refusal, RefusedReason};
+use fs_core_os::{Answer, OutputFolder, PassedFile, Refusal, RefusedReason};
 
 fn open(path: &Path) -> Answer<OutputFolder> {
     fs_os_unix_peer::this_node()

@@ -19,16 +19,16 @@ use crate::trusted_floor::{Floor, FloorRefusal};
 use crate::trusted_open;
 use crate::trusted_path::{Target, TrustedFacts, TrustedPathRefusal, check_trusted_path};
 use crate::trusted_program::{ProgramRefusal, TrustedProgram, trust_system_tool};
-use fs_core_time::{BootId, Ticks, TicksSource as _};
-use fs_os_contract::OsBorrowed;
-use fs_os_contract::PeerFacts;
-use fs_os_contract::sealed::Sealed;
-use fs_os_contract::{Answer, AwayReason, Refusal, RefusedReason};
-use fs_os_contract::{
+use fs_core_os::OsBorrowed;
+use fs_core_os::PeerFacts;
+use fs_core_os::sealed::Sealed;
+use fs_core_os::{Answer, AwayReason, Refusal, RefusedReason};
+use fs_core_os::{
     BootClockPart, FileHandlePart, ImageIdentity, Install, Judged, ModuleFolder, ModuleFolderPart,
     PACKAGED_MODULES, PathFloor, PathTarget, PeerPart, ProcessImagePart, ToolIdentity,
     TrustedPathPart, TrustedProgramPart, TrustedTool,
 };
+use fs_core_time::{BootId, Ticks, TicksSource as _};
 
 /// The Linux node (and Android: the kernel is Linux).
 #[derive(Clone, Copy, Debug, Default)]
@@ -92,7 +92,7 @@ fn facts_of(judged: &Judged) -> Answer<TrustedFacts> {
 impl PeerPart for LinuxNode {
     fn peer_of(&self, end: OsBorrowed<'_>) -> Answer<PeerFacts> {
         peer_facts(&end).map_err(|error| match error {
-            PeerError::NoProcessId => Refusal::Away(fs_os_contract::AwayReason::NoPeerPid),
+            PeerError::NoProcessId => Refusal::Away(fs_core_os::AwayReason::NoPeerPid),
             PeerError::Gone => refused(RefusedReason::Gone),
             _ => refused(RefusedReason::Unlookable),
         })
@@ -102,9 +102,9 @@ impl PeerPart for LinuxNode {
         Ok(same_user(peer))
     }
 
-    fn peer_process(&self, peer: &PeerFacts) -> Answer<fs_os_contract::OsHandle> {
+    fn peer_process(&self, peer: &PeerFacts) -> Answer<fs_core_os::OsHandle> {
         crate::peer_process::peer_process(peer).map_err(|error| match error {
-            PeerError::NoProcessId => Refusal::Away(fs_os_contract::AwayReason::NoPeerPid),
+            PeerError::NoProcessId => Refusal::Away(fs_core_os::AwayReason::NoPeerPid),
             PeerError::Gone => refused(RefusedReason::Gone),
             _ => refused(RefusedReason::Unlookable),
         })

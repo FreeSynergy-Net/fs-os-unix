@@ -11,7 +11,7 @@ use std::ffi::OsStr;
 
 use rustix::fs::{AtFlags, Dir, FileType};
 
-use fs_os_contract::PrivateFolder;
+use fs_core_os::PrivateFolder;
 
 /// The marker between a key name and its temporary suffix.
 pub(crate) const PARTIAL: &str = ".partial-";

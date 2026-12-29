@@ -8,9 +8,9 @@ use std::io::{self, Read, Write};
 use std::os::fd::AsFd as _;
 use std::os::unix::net::UnixStream;
 
-use fs_os_contract::Duplex;
-use fs_os_contract::OsBorrowed;
-use fs_os_contract::sealed::Sealed;
+use fs_core_os::Duplex;
+use fs_core_os::OsBorrowed;
+use fs_core_os::sealed::Sealed;
 
 /// A connected local stream of the Unix families.
 pub(crate) struct UnixLink(pub(crate) UnixStream);

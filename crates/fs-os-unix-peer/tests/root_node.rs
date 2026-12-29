@@ -4,12 +4,10 @@
 
 use std::path::Path;
 
-use fs_os_contract::{OsNode, PathFloor, PathTarget, RootNode};
+use fs_core_os::{OsNode, PathFloor, PathTarget, RootNode};
 
-fn code<T>(answer: Result<T, fs_os_contract::Refusal>) -> &'static str {
-    answer
-        .err()
-        .map_or("answered", fs_os_contract::Refusal::code)
+fn code<T>(answer: Result<T, fs_core_os::Refusal>) -> &'static str {
+    answer.err().map_or("answered", fs_core_os::Refusal::code)
 }
 
 #[test]
@@ -83,7 +81,7 @@ fn the_peer_and_the_process_image_of_the_root_are_away() {
     use std::os::fd::AsFd as _;
     let (one, _two) = std::os::unix::net::UnixStream::pair().expect("pair");
     assert_eq!(code(RootNode.peer().peer_of(one.as_fd())), "not-answered");
-    let facts = fs_os_contract::PeerFacts {
+    let facts = fs_core_os::PeerFacts {
         uid: 0,
         pid: 1,
         started: fs_core_time::Ticks::since_boot(std::time::Duration::from_secs(1)),
@@ -97,7 +95,7 @@ fn the_peer_and_the_process_image_of_the_root_are_away() {
 
 #[test]
 fn the_reason_codes_are_stable() {
-    use fs_os_contract::{AwayReason, RefusedReason};
+    use fs_core_os::{AwayReason, RefusedReason};
     let away = [
         (AwayReason::NotAnswered, "not-answered"),
         (AwayReason::NoLocalPeer, "no-local-peer"),

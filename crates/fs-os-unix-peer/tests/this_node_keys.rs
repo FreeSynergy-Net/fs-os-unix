@@ -19,10 +19,8 @@ fn chmod(path: &Path, mode: u32) {
     std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode)).expect("chmod");
 }
 
-fn code<T>(answer: Result<T, fs_os_contract::Refusal>) -> &'static str {
-    answer
-        .err()
-        .map_or("answered", fs_os_contract::Refusal::code)
+fn code<T>(answer: Result<T, fs_core_os::Refusal>) -> &'static str {
+    answer.err().map_or("answered", fs_core_os::Refusal::code)
 }
 
 #[test]
@@ -249,7 +247,7 @@ fn a_key_name_over_the_bound_is_too_large_and_the_longest_name_works() {
 #[test]
 fn a_private_folder_that_is_not_there_is_gone_and_a_file_is_the_wrong_kind() {
     let bench = tempfile::tempdir_in(env!("CARGO_MANIFEST_DIR")).expect("bench");
-    let code = |answer: Result<_, fs_os_contract::Refusal>| {
+    let code = |answer: Result<_, fs_core_os::Refusal>| {
         answer.err().map_or("answered", |refusal| refusal.code())
     };
     assert_eq!(

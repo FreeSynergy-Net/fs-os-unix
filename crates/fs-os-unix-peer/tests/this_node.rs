@@ -10,7 +10,7 @@ use std::os::fd::AsFd as _;
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::Path;
 
-use fs_os_contract::{Install, PathFloor, PathTarget};
+use fs_core_os::{Install, PathFloor, PathTarget};
 use fs_os_unix_peer::this_node;
 
 fn bench() -> tempfile::TempDir {
@@ -21,10 +21,8 @@ fn chmod(path: &Path, mode: u32) {
     std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode)).expect("chmod");
 }
 
-fn code<T>(answer: Result<T, fs_os_contract::Refusal>) -> &'static str {
-    answer
-        .err()
-        .map_or("answered", fs_os_contract::Refusal::code)
+fn code<T>(answer: Result<T, fs_core_os::Refusal>) -> &'static str {
+    answer.err().map_or("answered", fs_core_os::Refusal::code)
 }
 
 #[test]
@@ -55,7 +53,7 @@ fn the_peer_of_a_local_stream_is_this_user_and_the_part_says_so() {
     let facts = this_node().peer().peer_of(one.as_fd()).expect("peer facts");
     assert_eq!(facts.pid, std::process::id());
     assert_eq!(this_node().peer().is_same_user(&facts), Ok(true));
-    let other = fs_os_contract::PeerFacts {
+    let other = fs_core_os::PeerFacts {
         uid: facts.uid.wrapping_add(1),
         ..facts
     };
@@ -80,7 +78,7 @@ fn the_process_handle_of_the_peer_is_proved_and_names_the_program_it_runs() {
             .expect("canonical")
     );
     // a reused process id (facts of another start) gets no handle
-    let reused = fs_os_contract::PeerFacts {
+    let reused = fs_core_os::PeerFacts {
         started: fs_core_time::Ticks::since_boot(std::time::Duration::from_secs(1)),
         ..facts
     };

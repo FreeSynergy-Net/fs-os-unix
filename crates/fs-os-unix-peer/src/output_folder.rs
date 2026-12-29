@@ -16,8 +16,8 @@ use std::path::Path;
 use rustix::fs::{AtFlags, CWD, Dir, FileType, Mode, OFlags};
 use rustix::io::Errno;
 
-use fs_os_contract::sealed::Sealed;
-use fs_os_contract::{Answer, OutputSink, Refusal, RefusedReason};
+use fs_core_os::sealed::Sealed;
+use fs_core_os::{Answer, OutputSink, Refusal, RefusedReason};
 
 /// The deepest folder nesting below the output folder.
 const MAX_DEPTH: usize = 32;

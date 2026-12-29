@@ -7,7 +7,7 @@ use std::ffi::{OsStr, OsString};
 use std::path::Path;
 
 use crate::linux_node::{INSTALL_HELPER, LinuxNode};
-use fs_os_contract::{ElevatedCommand, PlanId, PrivilegePart as _, TrustedProgramPart as _};
+use fs_core_os::{ElevatedCommand, PlanId, PrivilegePart as _, TrustedProgramPart as _};
 
 fn code<T>(answer: Result<T, crate::Refusal>) -> &'static str {
     answer.err().map_or("answered", crate::Refusal::code)
@@ -141,7 +141,7 @@ fn the_id_of_a_plan_is_the_domain_separated_sha256_of_its_exact_bytes() {
         id
     );
     // and it is the digest of the domain word followed by the bytes
-    let mut joined = fs_os_contract::PLAN_ID_DOMAIN.to_vec();
+    let mut joined = fs_core_os::PLAN_ID_DOMAIN.to_vec();
     joined.extend_from_slice(plan);
     let expected: [u8; 32] = Sha256::digest(&joined).into();
     assert_eq!(
@@ -152,13 +152,13 @@ fn the_id_of_a_plan_is_the_domain_separated_sha256_of_its_exact_bytes() {
     assert_eq!(id.to_hex().len(), 64);
 }
 
-/// The control twin of the rows of `fs-os-contract` (`tests/web_windows.rs`): the Linux node answers the parts the web, windows and
+/// The control twin of the rows of `fs-core-os` (`tests/web_windows.rs`): the Linux node answers the parts the web, windows and
 /// harmony stand-ins answer away, so those rows can fail.
 #[test]
 fn the_linux_node_answers_what_the_stand_ins_answer_away() {
     use std::os::fd::AsFd as _;
 
-    use fs_os_contract::OsNode;
+    use fs_core_os::OsNode;
 
     // the linux node has a prompt (it does not say the install helper is installed)
     assert_eq!(code(OsNode::privilege(&LinuxNode).can_ask()), "answered");

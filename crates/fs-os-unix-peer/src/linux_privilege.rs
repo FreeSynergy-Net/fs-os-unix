@@ -8,8 +8,8 @@
 use std::ffi::OsString;
 
 use crate::linux_node::{INSTALL_HELPER, LinuxNode};
-use fs_os_contract::{Answer, Refusal, RefusedReason};
-use fs_os_contract::{ElevatedCommand, PrivilegePart};
+use fs_core_os::{Answer, Refusal, RefusedReason};
+use fs_core_os::{ElevatedCommand, PrivilegePart};
 
 /// The prompt tool, by its absolute path (a constant of this node, never from data).
 pub(crate) const PKEXEC: &str = "/usr/bin/pkexec";

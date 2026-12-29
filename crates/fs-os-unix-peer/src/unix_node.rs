@@ -13,9 +13,9 @@ use rustix::fs::{FileType, Mode, OFlags};
 
 use crate::key_sweep::{NAME_MAX, PARTIAL, sweep};
 use crate::private_dir::{PrivateDirRefusal, open_private_dir};
-use fs_os_contract::sealed::Sealed;
-use fs_os_contract::{Answer, Refusal, RefusedReason};
-use fs_os_contract::{
+use fs_core_os::sealed::Sealed;
+use fs_core_os::{Answer, Refusal, RefusedReason};
+use fs_core_os::{
     KeyFilePart, LinkKind, LinkPart, OutputFolder, OutputFolderPart, PassedFile, PrivateFolder,
     PrivateFolderPart,
 };

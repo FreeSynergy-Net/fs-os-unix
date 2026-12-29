@@ -6,7 +6,7 @@
 //! Android build (not harmony's `ohos`) gets the Linux node, a harmony build (`ohos`) its own node (every part away, never the Linux
 //! answer), an apple build the apple node, another Unix build the shared Unix node, every other family the root (all away).
 
-use fs_os_contract::OsNode;
+use fs_core_os::OsNode;
 /// Implements the parts a node takes from the node it extends: the private folder, the key file and the kind of link.
 #[cfg(unix)]
 macro_rules! inherit_from {
@@ -60,8 +60,8 @@ macro_rules! away_parts {
 macro_rules! no_way_processes {
     ($node:ty) => {
         impl ProcessesPart for $node {
-            fn running(&self, _files: &fs_os_contract::PackageFiles) -> fs_os_contract::Running {
-                fs_os_contract::Running::Unknown
+            fn running(&self, _files: &fs_core_os::PackageFiles) -> fs_core_os::Running {
+                fs_core_os::Running::Unknown
             }
         }
     };
@@ -130,10 +130,10 @@ mod unix_family {
     use std::path::Path;
 
     use crate::unix_node::UnixNode;
-    use fs_os_contract::Answer;
-    use fs_os_contract::OsNode;
-    use fs_os_contract::sealed::Sealed;
-    use fs_os_contract::{
+    use fs_core_os::Answer;
+    use fs_core_os::OsNode;
+    use fs_core_os::sealed::Sealed;
+    use fs_core_os::{
         BootClockPart, FileHandlePart, KeyFilePart, LinkKind, LinkPart, ModuleFolderPart,
         OutputFolder, OutputFolderPart, PackageSystemPart, PassedFile, PeerPart, PlacesPart,
         PrivateFolder, PrivateFolderPart, PrivilegePart, ProcessImagePart, ProcessesPart,
@@ -168,8 +168,8 @@ mod unix_family {
 
     /// A connected local stream of the Unix families as a link: its own descriptor is the end the peer part reads.
     #[must_use]
-    pub fn local_link(stream: std::os::unix::net::UnixStream) -> fs_os_contract::Link {
-        fs_os_contract::Link::new(Box::new(crate::link_unix::UnixLink(stream)))
+    pub fn local_link(stream: std::os::unix::net::UnixStream) -> fs_core_os::Link {
+        fs_core_os::Link::new(Box::new(crate::link_unix::UnixLink(stream)))
     }
 }
 
@@ -180,9 +180,9 @@ mod linux_family {
 
     use crate::linux_node::LinuxNode;
     use crate::unix_node::UnixNode;
-    use fs_os_contract::Answer;
-    use fs_os_contract::OsNode;
-    use fs_os_contract::{
+    use fs_core_os::Answer;
+    use fs_core_os::OsNode;
+    use fs_core_os::{
         BootClockPart, FileHandlePart, KeyFilePart, LinkKind, LinkPart, ModuleFolderPart,
         OutputFolder, OutputFolderPart, PackageSystemPart, PassedFile, PeerPart, PlacesPart,
         PrivateFolder, PrivateFolderPart, PrivilegePart, ProcessImagePart, ProcessesPart,
@@ -203,7 +203,7 @@ pub use unix_family::local_link;
 pub fn this_node() -> &'static dyn OsNode {
     #[cfg(all(target_os = "android", not(target_env = "ohos")))]
     {
-        &fs_os_contract::AndroidNode
+        &fs_core_os::AndroidNode
     }
     #[cfg(all(target_os = "linux", not(target_env = "ohos")))]
     {
@@ -228,10 +228,10 @@ pub fn this_node() -> &'static dyn OsNode {
     }
     #[cfg(target_env = "ohos")]
     {
-        &fs_os_contract::HarmonyNode
+        &fs_core_os::HarmonyNode
     }
     #[cfg(all(not(unix), not(target_env = "ohos")))]
     {
-        &fs_os_contract::RootNode
+        &fs_core_os::RootNode
     }
 }

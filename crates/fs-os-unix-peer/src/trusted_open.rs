@@ -12,7 +12,7 @@ use rustix::fs::{FileType, Mode, OFlags};
 
 use crate::trusted_path::{Target, TrustedFacts, TrustedPathRefusal, refusal_of_open};
 
-pub use fs_os_contract::Install;
+pub use fs_core_os::Install;
 
 /// Judges ONE open handle (a folder or a file that the caller opened without following a link): its owner by the kind of install, no
 /// write for group or others, no setuid or setgid bit on a file, and the kind `target`. It walks nothing, so it is crate-private: the

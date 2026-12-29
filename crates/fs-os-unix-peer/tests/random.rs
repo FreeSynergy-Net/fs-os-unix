@@ -39,6 +39,6 @@ fn a_family_without_a_source_is_away() {
 /// There is no way to pass a source: the only item is the function and its type is `fn(&mut [u8])`.
 #[test]
 fn the_function_takes_only_a_buffer() {
-    let only_a_buffer: fn(&mut [u8]) -> fs_os_contract::Answer<()> = fs_os_unix_peer::random;
+    let only_a_buffer: fn(&mut [u8]) -> fs_core_os::Answer<()> = fs_os_unix_peer::random;
     assert!(matches!(only_a_buffer(&mut []), Ok(()) | Err(_)));
 }

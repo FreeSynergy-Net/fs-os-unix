@@ -10,7 +10,7 @@
 use std::os::fd::OwnedFd;
 use std::path::Path;
 
-use fs_os_contract::PeerFacts;
+use fs_core_os::PeerFacts;
 use rustix::process::{Pid, PidfdFlags};
 
 use crate::peer::{PeerError, process_start, ticks_per_second};

@@ -10,7 +10,7 @@ publish.workspace = true
 readme = "README.md"
 
 [dependencies]
-fs-os-contract = { version = "0.1.0", registry = "freesynergy" }
+fs-core-os = { version = "0.1.0", registry = "freesynergy" }
 fs-core-time = { version = "0.4.0", registry = "freesynergy" }
 fs-core-value = { version = "0.4.0", registry = "freesynergy" }
 # The service.toml of a packaged service is read with the foreign TOML parser, unchanged.
@@ -25,5 +25,5 @@ tempfile = "3"
 rustix = { version = "1", features = ["fs"] }
 
 [lints.rust]
-# The dev-only fakes of `fs-os-contract` sit behind the rustc cfg `fs_os_fake`, which only a test run sets (RUSTFLAGS), never a Cargo.toml of a dependent.
+# The dev-only fakes of `fs-core-os` sit behind the rustc cfg `fs_os_fake`, which only a test run sets (RUSTFLAGS), never a Cargo.toml of a dependent.
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(fs_os_fake)'] }

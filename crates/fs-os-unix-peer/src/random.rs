@@ -4,7 +4,7 @@
 //! implement and no constructor that takes a byte source, so no caller, test or profile can weaken it. A family without a source
 //! answers `Away(NoRandomSource)` and the caller refuses. Keys, nonces, tokens and connection ids come only from here.
 
-use fs_os_contract::Answer;
+use fs_core_os::Answer;
 
 /// Fills `buffer` with random bytes from the system's secure source.
 ///
@@ -21,7 +21,7 @@ pub fn random(buffer: &mut [u8]) -> Answer<()> {
     not(target_env = "ohos")
 ))]
 mod body {
-    use fs_os_contract::{Answer, Refusal, RefusedReason};
+    use fs_core_os::{Answer, Refusal, RefusedReason};
 
     pub(super) fn fill(buffer: &mut [u8]) -> Answer<()> {
         let mut filled = 0;
@@ -47,7 +47,7 @@ mod body {
     not(target_env = "ohos")
 )))]
 mod body {
-    use fs_os_contract::{Answer, AwayReason, away};
+    use fs_core_os::{Answer, AwayReason, away};
 
     pub(super) fn fill(_buffer: &mut [u8]) -> Answer<()> {
         away(AwayReason::NoRandomSource)

@@ -1,10 +1,10 @@
 //! `fs-os-unix-peer`: the Unix and Linux family of the operating-system contract, each fact read once and carried as a value.
 //!
-//! Pattern: Facade over the OS - one small function per fact, the answer a value of `fs-os-contract` or a coded refusal, never a raw string.
+//! Pattern: Facade over the OS - one small function per fact, the answer a value of `fs-core-os` or a coded refusal, never a raw string.
 //! The boot id and the boot-time counter (`BootClock`), the facts of the peer on a Unix socket, the same-user rule and the check of a private
 //! folder, the trusted path and program, the process image, the distro. Every part that works on a file or a folder judges it through an
 //! open handle (the no-follow rule), never by its path twice. A family that has no such fact answers "none" or a refusal, and every caller
-//! then fails closed. The nodes implement the parts of `fs-os-contract` (the family implements, the contract only declares); `this_node` picks
+//! then fails closed. The nodes implement the parts of `fs-core-os` (the family implements, the contract only declares); `this_node` picks
 //! ONE node by the TARGET of the build, never by an environment variable, a setting or a flag. No wire code, no clock of wall time here.
 
 #![deny(missing_docs)]
@@ -76,7 +76,7 @@ pub use trusted_floor::FloorRefusal as ServiceFloorRefusal;
 pub use trusted_path::TrustedPathRefusal as ServiceFolderRefusal;
 
 #[cfg(all(test, unix))]
-use fs_os_contract::*;
+use fs_core_os::*;
 #[cfg(all(test, any(target_os = "linux", target_os = "android")))]
 use {
     module_folder::{ModuleFolderRefusal, check_module_folder},
