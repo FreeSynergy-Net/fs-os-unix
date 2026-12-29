@@ -19,3 +19,4 @@ What is left to complete this repo (English; public, no internal notes).
 - [ ] 28.12. `random` becomes a part of the node (card OS-9 in fs-os); `this_node()` for a non-Unix, non-harmony build still answers the root node (the windows family repo takes it).
 - [ ] first landing: the branch `unreviewed/first-landing` is reviewed and landed
 - [ ] 23.12. Android, macOS and iOS: `getpeereid` / `LOCAL_PEERCRED` for non-Linux Unix, one kit run per platform (card; Linux first).
+- [ ] Card (23.12.2026, #8): `find` opens the pidfd after the connect from the pid of `SO_PEERCRED`; use `SO_PEERPIDFD` (Linux 6.5) where the kernel has it, so the number is never reused between the two steps. Upstream: the user filed the wrapper request at https://github.com/bytecodealliance/rustix/issues/1789 (24.12.); the card stays open until rustix ships it. No raw `unsafe`/libc in the meantime.
