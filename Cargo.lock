@@ -254,7 +254,7 @@ dependencies = [
 
 [[package]]
 name = "fs-os-unix-way"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "fs-kernel-trusted-path",
  "fs-kernel-types",

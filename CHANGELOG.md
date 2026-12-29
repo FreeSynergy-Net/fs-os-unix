@@ -2,8 +2,9 @@
 
 Version = tag (`v<x.y.z>`).
 
-## Unreleased
+## 0.1.0
 
+- Changed (AI-written, Claude Sonnet 5.5): the workspace version is raised from 0.0.1 because the names of this repo are attested strictly higher than the imported ones.
 - (AI-written, Claude Sonnet 5.5; security class) The group of a secret service file is no longer chosen by the caller: `FileMode::Secret` carries a `ServiceGroup`, which only `ServiceGroup::of(&ServiceSpec)` can make (the group the spec derived, `fs-<module>`), and the number is read from root's group file inside the writer; there is no public raw gid. `write_config` takes the `&ServiceSpec` instead of a group name and writes only to the config path of that spec (another path is `NotAPath`). Breaking for the callers of the previous head (nothing is released). Rows: system groups (wheel, adm, root, shadow) refused when the spec is read, the group of the spec, a foreign config path refused without root, and a `compile_fail` row for a hand-made `ServiceGroup`.
 - (AI-written, Claude Sonnet 5.5; security class) `write_service_file` refuses the public mode for a text with a `${vault:` placeholder (`WriteError::SecretInPublic`); `write_config` takes the group NAME and reads the number from root's `/etc/group` through a judged handle (`WriteError::UnknownGroup` for a missing name or the group 0), so no caller-given number reaches `fchown`.
 
