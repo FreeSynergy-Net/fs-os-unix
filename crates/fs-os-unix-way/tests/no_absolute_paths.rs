@@ -63,7 +63,8 @@ fn patches_with_a_path(text: &str) -> bool {
 }
 
 /// The registry index of every crate of ours: the ONE value `[registries.freesynergy] index` may have.
-const INDEX: &str = "\"sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/\"";
+const INDEX: &str =
+    "\"sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/\"";
 
 /// The keys a table of the cargo config may hold in a pushed tree (an ALLOW LIST: anything not named is refused). Profiles only
 /// tune the size of the debug output; the registry table names the one index. No other table, no dotted key, no inline table.
@@ -201,8 +202,7 @@ fn fixtures_the_patch_check_can_fail() {
 
 #[test]
 fn fixtures_the_config_check_can_fail() {
-    let registry =
-        "[registries.freesynergy]\nindex = \"sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/\"\n";
+    let registry = "[registries.freesynergy]\nindex = \"sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/\"\n";
     for bad in [
         "paths = [\"../fs-x\"]\n",
         "[patch.freesynergy]\nfs-x = { path = \"../x\" }\n",
