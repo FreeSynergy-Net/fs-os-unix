@@ -197,3 +197,36 @@ impl Drop for Pending<'_> {
         }
     }
 }
+
+/// Connects to the listener below `place` and checks WHO owns the other end before the first byte: the peer credentials of the connected socket
+/// must be this user, else the connection is dropped without a byte. The socket is reached through the open folder handle
+/// (`/proc/self/fd/<folder>/<name>`), as in [`listen`].
+pub(crate) fn connect(place: &ListenPlace<'_>) -> Answer<Link> {
+    let name = fs_core_value::CheckedName::as_str(place.name()).to_owned();
+    let folder = place
+        .folder()
+        .handle()
+        .as_fd()
+        .try_clone_to_owned()
+        .map_err(|_| refused(RefusedReason::Unlookable))?;
+    let path = format!("/proc/self/fd/{}/{name}", folder.as_raw_fd());
+    if path.len() > SUN_PATH_MAX {
+        return Err(refused(RefusedReason::TooLarge));
+    }
+    match statat(&folder, name.as_str(), AtFlags::SYMLINK_NOFOLLOW) {
+        Ok(facts) if FileType::from_raw_mode(facts.st_mode) == FileType::Socket => {}
+        Ok(_) => return Err(refused(RefusedReason::WrongKind)),
+        Err(rustix::io::Errno::NOENT) => return Err(refused(RefusedReason::Gone)),
+        Err(_) => return Err(refused(RefusedReason::Unlookable)),
+    }
+    let stream = UnixStream::connect(&path).map_err(|error| match error.kind() {
+        io::ErrorKind::NotFound | io::ErrorKind::ConnectionRefused => refused(RefusedReason::Gone),
+        _ => refused(RefusedReason::Unlookable),
+    })?;
+    let cred = rustix::net::sockopt::socket_peercred(&stream)
+        .map_err(|_| refused(RefusedReason::Unlookable))?;
+    if cred.uid != rustix::process::geteuid() {
+        return Err(refused(RefusedReason::NotTrusted));
+    }
+    Ok(Link::new(Box::new(UnixLink(stream))))
+}

@@ -221,3 +221,39 @@ fn an_accepted_link_carries_the_peer_facts_of_the_client() {
         fs_core_os::UserId::from_unix_uid(rustix::process::geteuid().as_raw())
     );
 }
+
+fn connect(folder: &PrivateFolder, text: &str) -> Result<fs_core_os::Link, Refusal> {
+    let name = name(text);
+    this_node().link().connect(&ListenPlace::new(folder, &name))
+}
+
+#[test]
+fn a_connect_reaches_the_listener_of_this_user_and_carries_bytes_both_ways() {
+    // kills: a connect that is not the other side of listen, a link that does not carry bytes
+    use std::io::Read as _;
+    let dir = bench();
+    let folder = folder(dir.path());
+    let listener = listen(&folder, "svc.conn").expect("listens");
+    let mut client = connect(&folder, "svc.conn").expect("connects");
+    let mut server = listener
+        .accept(Duration::from_secs(2))
+        .expect("accept")
+        .expect("a link");
+    client.write_all(b"ping").expect("write");
+    let mut got = [0_u8; 4];
+    server.read_exact(&mut got).expect("read");
+    assert_eq!(&got, b"ping");
+}
+
+#[test]
+fn nobody_at_the_name_and_something_that_is_no_socket_are_refused_with_their_own_word() {
+    // kills: one word for every failure, a connect that follows a file at the name
+    let dir = bench();
+    let folder = folder(dir.path());
+    assert_eq!(code(connect(&folder, "svc.none")), "gone");
+    std::fs::write(socket(dir.path(), "svc.file2"), b"mine").expect("write");
+    assert_eq!(code(connect(&folder, "svc.file2")), "wrong-kind");
+    // a socket nobody listens on any more: gone
+    drop(UnixListener::bind(socket(dir.path(), "svc.stale")).expect("bind"));
+    assert_eq!(code(connect(&folder, "svc.stale")), "gone");
+}

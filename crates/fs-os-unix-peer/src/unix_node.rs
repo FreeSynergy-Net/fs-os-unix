@@ -199,4 +199,19 @@ impl LinkPart for UnixNode {
             ))
         }
     }
+
+    /// The other side of `listen`, on the same ways: the owner of the other end is checked before the first byte.
+    fn connect(&self, place: &fs_core_os::ListenPlace<'_>) -> Answer<fs_core_os::Link> {
+        #[cfg(any(target_os = "linux", target_os = "android"))]
+        {
+            crate::listen_unix::connect(place)
+        }
+        #[cfg(not(any(target_os = "linux", target_os = "android")))]
+        {
+            let _ = place;
+            Err(fs_core_os::Refusal::Away(
+                fs_core_os::AwayReason::NotAnswered,
+            ))
+        }
+    }
 }
