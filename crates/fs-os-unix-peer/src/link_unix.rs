@@ -37,4 +37,12 @@ impl Duplex for UnixLink {
     fn end(&self) -> OsBorrowed<'_> {
         self.0.as_fd()
     }
+
+    fn set_read_bound(&mut self, bound: Option<std::time::Duration>) -> io::Result<()> {
+        self.0.set_read_timeout(bound)
+    }
+
+    fn set_write_bound(&mut self, bound: Option<std::time::Duration>) -> io::Result<()> {
+        self.0.set_write_timeout(bound)
+    }
 }
