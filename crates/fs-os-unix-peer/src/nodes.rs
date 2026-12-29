@@ -54,6 +54,19 @@ macro_rules! away_parts {
     ($node:ty: $($part:ident),*) => { $(impl $part for $node {})* };
 }
 
+/// A node without its own way to look at processes: `running` is `Unknown`, never `No` (a family without a way writes `Unknown`);
+/// the Linux process query lives in `fs-os-linux` and is composed by the host.
+#[cfg(unix)]
+macro_rules! no_way_processes {
+    ($node:ty) => {
+        impl ProcessesPart for $node {
+            fn running(&self, _files: &fs_os_contract::PackageFiles) -> fs_os_contract::Running {
+                fs_os_contract::Running::Unknown
+            }
+        }
+    };
+}
+
 /// Makes a node an `OsNode`: every accessor is the node itself.
 #[cfg(unix)]
 macro_rules! os_node {
@@ -142,13 +155,15 @@ mod unix_family {
 
     // the shared Unix node: private folder, key file, link; the rest is away
     away_parts!(UnixNode: PeerPart, TrustedPathPart, TrustedProgramPart, ProcessImagePart, FileHandlePart, ModuleFolderPart,
-        PrivilegePart, BootClockPart, PlacesPart, ProcessesPart, PackageSystemPart);
+        PrivilegePart, BootClockPart, PlacesPart, PackageSystemPart);
+    no_way_processes!(UnixNode);
     os_node!(UnixNode, "unix");
 
     // the apple node: the shared parts, the rest away until its own node
     inherit_unix!(AppleNode);
     away_parts!(AppleNode: PeerPart, TrustedPathPart, TrustedProgramPart, ProcessImagePart, FileHandlePart, ModuleFolderPart,
-        PrivilegePart, BootClockPart, PlacesPart, ProcessesPart, PackageSystemPart);
+        PrivilegePart, BootClockPart, PlacesPart, PackageSystemPart);
+    no_way_processes!(AppleNode);
     os_node!(AppleNode, "apple");
 
     /// A connected local stream of the Unix families as a link: its own descriptor is the end the peer part reads.
@@ -175,7 +190,8 @@ mod linux_family {
     };
 
     inherit_unix!(LinuxNode);
-    away_parts!(LinuxNode: PlacesPart, ProcessesPart, PackageSystemPart);
+    away_parts!(LinuxNode: PlacesPart, PackageSystemPart);
+    no_way_processes!(LinuxNode);
     os_node!(LinuxNode, "linux");
 }
 
