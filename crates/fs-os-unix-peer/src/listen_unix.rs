@@ -56,9 +56,8 @@ impl Listening for UnixListening {
         };
         let mut fds = [PollFd::new(&self.socket, PollFlags::IN)];
         match rustix::event::poll(&mut fds, Some(&timeout)) {
-            Ok(0) => return Ok(None),
+            Ok(0) | Err(rustix::io::Errno::INTR) => return Ok(None),
             Ok(_) => {}
-            Err(rustix::io::Errno::INTR) => return Ok(None),
             Err(error) => return Err(error.into()),
         }
         match self.socket.accept() {

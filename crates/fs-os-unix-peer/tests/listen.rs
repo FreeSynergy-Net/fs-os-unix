@@ -17,7 +17,9 @@ use fs_core_value::{CheckedName as _, ProviderName};
 use fs_os_unix_peer::this_node;
 
 fn bench() -> tempfile::TempDir {
-    tempfile::tempdir_in(env!("CARGO_MANIFEST_DIR")).expect("bench folder")
+    let dir = tempfile::tempdir_in(env!("CARGO_MANIFEST_DIR")).expect("bench folder");
+    std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o700)).expect("chmod");
+    dir
 }
 
 fn folder(dir: &Path) -> PrivateFolder {
