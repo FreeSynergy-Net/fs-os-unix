@@ -4,6 +4,7 @@ Version = tag (`v<x.y.z>`).
 
 ## 0.1.0
 
+- Added (AI-written, Claude Sonnet 5.5; security class): the Unix link implements the two bounds of `Duplex` (socket timeouts; a zero bound is refused by the system, `None` lifts it), with rows on a real socket pair: a silent peer ends a read near the bound, a lifted bound blocks again, a zero bound is refused for a read and a write, a write ends at its bound and a lifted bound waits. A bound is per call, not a deadline for a whole message.
 - Changed (AI-written, Claude Sonnet 5.5): the peer facts follow the contract of `fs-core-os` (a Windows peer fits): `PeerFacts.user` is `UserId::from_unix_uid(..)`, `PeerFacts.started` is the opaque `ProcessStart` (the raw `/proc` start count, equality only; the clock-ticks-per-second conversion is gone because nothing compares it with boot ticks any more). Rows follow.
 - Added (AI-written, Claude Sonnet 5.5; security class): the listen side of the Unix link (Linux and Android) behind `LinkPart::listen` of `fs-core-os`: the lock file `<name>.lock` taken first and held for the life of the listener, an old socket cleared only when nobody answers on it, the socket bound on `/proc/self/fd/<folder>/<name>` (Linux has no `bindat`) with the folder checked against the open handle before `listen`, the mode 0600 set before `listen`, a bounded `accept`, and the drop that removes the socket while the lock is held. Ported from the retired socket way of `fs-os-linux` (module `link`), without tokio and without the frozen trusted-path crate; rows in `tests/listen.rs`.
 
