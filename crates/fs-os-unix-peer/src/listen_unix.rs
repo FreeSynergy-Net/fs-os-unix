@@ -201,6 +201,10 @@ impl Drop for Pending<'_> {
 /// Connects to the listener below `place` and checks WHO owns the other end before the first byte: the peer credentials of the connected socket
 /// must be this user, else the connection is dropped without a byte. The socket is reached through the open folder handle
 /// (`/proc/self/fd/<folder>/<name>`), as in [`listen`].
+///
+/// Honest limit: the connect itself is not time-bound (a listener of this user that never accepts keeps it waiting until the kernel's backlog
+/// answers); the caller runs it where waiting is allowed, and a bounded connect is a card. The returned link carries no facts of the server (the
+/// facts of the listener's side are read with `peer_of`).
 pub(crate) fn connect(place: &ListenPlace<'_>) -> Answer<Link> {
     let name = fs_core_value::CheckedName::as_str(place.name()).to_owned();
     let folder = place
