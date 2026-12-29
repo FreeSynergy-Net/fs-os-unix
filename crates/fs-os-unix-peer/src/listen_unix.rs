@@ -105,9 +105,8 @@ fn clear_stale(folder: &OwnedFd, name: &str, path: &str) -> Answer<()> {
 }
 
 /// The path that names the folder through the open handle must still name the handle's own folder.
-fn same_folder(folder: &OwnedFd, path: &str) -> bool {
+fn same_folder(folder: &OwnedFd) -> bool {
     let dir = format!("/proc/self/fd/{}/", folder.as_raw_fd());
-    let _ = path;
     match (fstat(folder), rustix::fs::stat(dir.as_str())) {
         (Ok(by_handle), Ok(by_path)) => {
             by_handle.st_dev == by_path.st_dev && by_handle.st_ino == by_path.st_ino
@@ -154,7 +153,7 @@ pub(crate) fn listen(place: &ListenPlace<'_>) -> Answer<Listener> {
         AtFlags::empty(),
     )
     .map_err(|_| refused(RefusedReason::Unlookable))?;
-    if !same_folder(&folder, &path) {
+    if !same_folder(&folder) {
         return Err(refused(RefusedReason::NotPrivate));
     }
     listen_on(&socket, 128).map_err(|_| refused(RefusedReason::Unlookable))?;

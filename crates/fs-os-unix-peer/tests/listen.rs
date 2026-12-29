@@ -2,7 +2,7 @@
 //! socket mode set before the first connection, and the socket gone when the listener is dropped. Folders are made below the crate folder
 //! (never `/tmp`: the rules refuse it).
 //!
-//! Pattern: Table of rows - one row per promise of `LinkPart::listen`; each row has a hand mutant named in its comment.
+//! Pattern: Table of rows - one row per promise of `LinkPart::listen`; each row names (`kills:`) the step whose removal fails it.
 
 #![cfg(any(target_os = "linux", target_os = "android"))]
 
@@ -48,7 +48,7 @@ fn socket(dir: &Path, text: &str) -> PathBuf {
 
 #[test]
 fn a_second_listen_on_one_name_is_busy_and_the_first_keeps_working() {
-    // mutant: take the lock after the stale check, or not at all
+    // kills: no lock at all, or a lock that does not exclude (two starts both win)
     let dir = bench();
     let folder = folder(dir.path());
     let first = listen(&folder, "svc.one").expect("the first listens");
@@ -63,7 +63,7 @@ fn a_second_listen_on_one_name_is_busy_and_the_first_keeps_working() {
 
 #[test]
 fn a_socket_nobody_answers_on_is_cleared_and_a_live_one_never() {
-    // mutant: remove without the connect check, or treat any connect error as stale
+    // kills: removal without the connect check, any connect error treated as stale
     let dir = bench();
     let folder = folder(dir.path());
     let old = UnixListener::bind(socket(dir.path(), "svc.old")).expect("bind");
@@ -84,8 +84,33 @@ fn a_socket_nobody_answers_on_is_cleared_and_a_live_one_never() {
 }
 
 #[test]
+fn a_stale_socket_is_left_alone_while_another_process_holds_the_lock() {
+    // kills: the stale check before the lock (it would remove the socket of a name somebody else is about to bind)
+    let dir = bench();
+    let folder = folder(dir.path());
+    drop(UnixListener::bind(socket(dir.path(), "svc.race")).expect("bind")); // a socket nobody answers on
+    // the other process: a second open file description holds the lock, as a second start would
+    let other = std::fs::OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(socket(dir.path(), "svc.race.lock"))
+        .expect("lock file");
+    other.lock().expect("the other holds the lock");
+    assert_eq!(code(listen(&folder, "svc.race")), "busy");
+    assert!(
+        std::fs::symlink_metadata(socket(dir.path(), "svc.race"))
+            .expect("still there")
+            .file_type()
+            .is_socket(),
+        "the stale socket is untouched"
+    );
+    drop(other);
+}
+
+#[test]
 fn something_that_is_no_socket_at_the_name_is_wrong_kind_and_untouched() {
-    // mutant: remove any file at the name
+    // kills: removal of any file at the name, a missing kind check
     let dir = bench();
     let folder = folder(dir.path());
     std::fs::write(socket(dir.path(), "svc.file"), b"mine").expect("write");
@@ -98,7 +123,7 @@ fn something_that_is_no_socket_at_the_name_is_wrong_kind_and_untouched() {
 
 #[test]
 fn the_socket_is_the_owners_alone_before_the_first_connection() {
-    // mutant: leave the mode of the umask
+    // kills: the mode left as the umask made it (or set after listen)
     let dir = bench();
     let folder = folder(dir.path());
     let _listener = listen(&folder, "svc.mode").expect("listens");
@@ -111,7 +136,7 @@ fn the_socket_is_the_owners_alone_before_the_first_connection() {
 
 #[test]
 fn dropping_the_listener_removes_the_socket_and_gives_the_name_back() {
-    // mutant: no removal in drop, or remove after the lock is gone
+    // kills: no removal in drop, removal after the lock is gone
     let dir = bench();
     let folder = folder(dir.path());
     let first = listen(&folder, "svc.drop").expect("listens");
@@ -123,7 +148,7 @@ fn dropping_the_listener_removes_the_socket_and_gives_the_name_back() {
 
 #[test]
 fn a_wait_without_a_connection_ends_empty_and_a_stopped_listener_leaves_nothing() {
-    // mutant: block until a connection comes (a host could never stop)
+    // kills: a wait that never ends (a host could never stop), a drop that leaves the socket
     let dir = bench();
     let folder = folder(dir.path());
     let listener = listen(&folder, "svc.wait").expect("listens");
@@ -149,7 +174,7 @@ fn a_wait_without_a_connection_ends_empty_and_a_stopped_listener_leaves_nothing(
 
 #[test]
 fn an_address_over_the_system_limit_is_refused_with_a_closed_word() {
-    // mutant: let the system cut the name
+    // kills: no up-front length check (the system would cut the name), a socket left behind by a failed start
     let dir = bench();
     let folder = folder(dir.path());
     let long = format!("a{}", "b".repeat(110));
