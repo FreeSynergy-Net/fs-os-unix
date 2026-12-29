@@ -22,6 +22,8 @@ mod linux_node;
 #[cfg(any(target_os = "linux", target_os = "android"))]
 mod linux_privilege;
 #[cfg(any(target_os = "linux", target_os = "android"))]
+mod listen_unix;
+#[cfg(any(target_os = "linux", target_os = "android"))]
 mod module_folder;
 mod nodes;
 #[cfg(unix)]

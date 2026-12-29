@@ -1,0 +1,162 @@
+//! The listen side of the Unix link (Linux and Android): one owner per name, a stale socket cleared only when nobody answers, the
+//! socket mode set before the first connection, and the socket gone when the listener is dropped. Folders are made below the crate folder
+//! (never `/tmp`: the rules refuse it).
+//!
+//! Pattern: Table of rows - one row per promise of `LinkPart::listen`; each row has a hand mutant named in its comment.
+
+#![cfg(any(target_os = "linux", target_os = "android"))]
+
+use std::io::Write as _;
+use std::os::unix::fs::{FileTypeExt as _, PermissionsExt as _};
+use std::os::unix::net::{UnixListener, UnixStream};
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+use fs_core_os::{ListenPlace, Listener, PrivateFolder, Refusal};
+use fs_core_value::{CheckedName as _, ProviderName};
+use fs_os_unix_peer::this_node;
+
+fn bench() -> tempfile::TempDir {
+    tempfile::tempdir_in(env!("CARGO_MANIFEST_DIR")).expect("bench folder")
+}
+
+fn folder(dir: &Path) -> PrivateFolder {
+    this_node()
+        .private_folder()
+        .open_private(dir)
+        .expect("a private folder (0700, ours)")
+}
+
+fn name(text: &str) -> ProviderName {
+    ProviderName::parse(text).expect("a provider name")
+}
+
+fn listen(folder: &PrivateFolder, text: &str) -> Result<Listener, Refusal> {
+    let name = name(text);
+    this_node().link().listen(&ListenPlace::new(folder, &name))
+}
+
+fn code<T>(answer: Result<T, Refusal>) -> &'static str {
+    answer.err().map_or("answered", |r| r.code())
+}
+
+fn socket(dir: &Path, text: &str) -> PathBuf {
+    dir.join(text)
+}
+
+#[test]
+fn a_second_listen_on_one_name_is_busy_and_the_first_keeps_working() {
+    // mutant: take the lock after the stale check, or not at all
+    let dir = bench();
+    let folder = folder(dir.path());
+    let first = listen(&folder, "svc.one").expect("the first listens");
+    assert_eq!(code(listen(&folder, "svc.one")), "busy");
+    let client = UnixStream::connect(socket(dir.path(), "svc.one")).expect("connect");
+    let link = first
+        .accept(Duration::from_secs(2))
+        .expect("accept")
+        .expect("a link");
+    drop((client, link));
+}
+
+#[test]
+fn a_socket_nobody_answers_on_is_cleared_and_a_live_one_never() {
+    // mutant: remove without the connect check, or treat any connect error as stale
+    let dir = bench();
+    let folder = folder(dir.path());
+    let old = UnixListener::bind(socket(dir.path(), "svc.old")).expect("bind");
+    drop(old); // the file stays: nobody answers on it
+    assert!(
+        std::fs::symlink_metadata(socket(dir.path(), "svc.old"))
+            .expect("left")
+            .file_type()
+            .is_socket()
+    );
+    let listener = listen(&folder, "svc.old").expect("a stale socket is cleared");
+    drop(listener);
+    // a live listener without our lock: busy, and its socket is untouched
+    let live = UnixListener::bind(socket(dir.path(), "svc.live")).expect("bind live");
+    assert_eq!(code(listen(&folder, "svc.live")), "busy");
+    assert!(std::fs::symlink_metadata(socket(dir.path(), "svc.live")).is_ok());
+    drop(live);
+}
+
+#[test]
+fn something_that_is_no_socket_at_the_name_is_wrong_kind_and_untouched() {
+    // mutant: remove any file at the name
+    let dir = bench();
+    let folder = folder(dir.path());
+    std::fs::write(socket(dir.path(), "svc.file"), b"mine").expect("write");
+    assert_eq!(code(listen(&folder, "svc.file")), "wrong-kind");
+    assert_eq!(
+        std::fs::read(socket(dir.path(), "svc.file")).expect("read"),
+        b"mine"
+    );
+}
+
+#[test]
+fn the_socket_is_the_owners_alone_before_the_first_connection() {
+    // mutant: leave the mode of the umask
+    let dir = bench();
+    let folder = folder(dir.path());
+    let _listener = listen(&folder, "svc.mode").expect("listens");
+    let mode = std::fs::metadata(socket(dir.path(), "svc.mode"))
+        .expect("stat")
+        .permissions()
+        .mode();
+    assert_eq!(mode & 0o777, 0o600, "{mode:o}");
+}
+
+#[test]
+fn dropping_the_listener_removes_the_socket_and_gives_the_name_back() {
+    // mutant: no removal in drop, or remove after the lock is gone
+    let dir = bench();
+    let folder = folder(dir.path());
+    let first = listen(&folder, "svc.drop").expect("listens");
+    drop(first);
+    assert!(std::fs::symlink_metadata(socket(dir.path(), "svc.drop")).is_err());
+    let again = listen(&folder, "svc.drop").expect("the name is free again");
+    drop(again);
+}
+
+#[test]
+fn a_wait_without_a_connection_ends_empty_and_a_stopped_listener_leaves_nothing() {
+    // mutant: block until a connection comes (a host could never stop)
+    let dir = bench();
+    let folder = folder(dir.path());
+    let listener = listen(&folder, "svc.wait").expect("listens");
+    let began = std::time::Instant::now();
+    assert!(
+        listener
+            .accept(Duration::from_millis(50))
+            .expect("accept")
+            .is_none()
+    );
+    assert!(began.elapsed() < Duration::from_secs(5));
+    let mut client = UnixStream::connect(socket(dir.path(), "svc.wait")).expect("connect");
+    client.write_all(b"x").expect("write");
+    assert!(
+        listener
+            .accept(Duration::from_secs(2))
+            .expect("accept")
+            .is_some()
+    );
+    drop(listener); // the host's stop: it drops from the thread that waited
+    assert!(std::fs::symlink_metadata(socket(dir.path(), "svc.wait")).is_err());
+}
+
+#[test]
+fn an_address_over_the_system_limit_is_refused_with_a_closed_word() {
+    // mutant: let the system cut the name
+    let dir = bench();
+    let folder = folder(dir.path());
+    let long = format!("a{}", "b".repeat(110));
+    assert_eq!(code(listen(&folder, &long)), "too-large");
+    assert!(
+        std::fs::read_dir(dir.path())
+            .expect("list")
+            .next()
+            .is_none(),
+        "nothing was left behind"
+    );
+}
