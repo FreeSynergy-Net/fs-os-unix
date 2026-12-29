@@ -102,6 +102,7 @@ pub fn unit_text(facts: &UnitFacts, spec: &ServiceSpec) -> Result<String, UnitEr
     Ok(format!(
         "[Unit]\nDescription={}\nAfter=network-online.target\nWants=network-online.target\nStartLimitIntervalSec=60\nStartLimitBurst=5\n\n\
 [Service]\nType=simple\nUser={user}\nGroup={group}\nExecStart={start}\nRestart=on-failure\nRestartSec=5s\nUMask=0077\nLimitNOFILE=65536\n\
+RuntimeDirectory={user}\nRuntimeDirectoryMode=0750\n\
 NoNewPrivileges=true\nProtectSystem=strict\nProtectHome=true\nPrivateTmp=true\nPrivateDevices=true\nProtectKernelTunables=true\n\
 ProtectKernelModules=true\nProtectControlGroups=true\nRestrictSUIDSGID=true\nRestrictRealtime=true\nLockPersonality=true\n\
 RestrictAddressFamilies={families}\nCapabilityBoundingSet=\nAmbientCapabilities=\n\

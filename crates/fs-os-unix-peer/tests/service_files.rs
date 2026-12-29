@@ -166,6 +166,9 @@ fn the_unit_carries_the_spec_and_the_hardening() {
         "NoNewPrivileges=true",
         "ProtectSystem=strict",
         "PrivateTmp=true",
+        // the runtime folder below /run (the admin socket lives there), made by systemd for the service user
+        "RuntimeDirectory=fs-kanidm",
+        "RuntimeDirectoryMode=0750",
         "ReadWritePaths=/var/lib/fs-kanidm",
         "ReadOnlyPaths=/usr/share/fs-kanidm /etc/fs-kanidm/tls /etc/fs-kanidm/server.toml",
         "Restart=on-failure",
