@@ -54,7 +54,9 @@ fn the_peer_of_a_local_stream_is_this_user_and_the_part_says_so() {
     assert_eq!(facts.pid, std::process::id());
     assert_eq!(this_node().peer().is_same_user(&facts), Ok(true));
     let other = fs_core_os::PeerFacts {
-        user: fs_core_os::UserId::from_unix_uid(rustix::process::geteuid().as_raw().wrapping_add(1)),
+        user: fs_core_os::UserId::from_unix_uid(
+            rustix::process::geteuid().as_raw().wrapping_add(1),
+        ),
         ..facts
     };
     assert_eq!(this_node().peer().is_same_user(&other), Ok(false));

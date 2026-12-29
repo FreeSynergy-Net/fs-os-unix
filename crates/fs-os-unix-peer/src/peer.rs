@@ -109,9 +109,7 @@ mod tests {
     #[test]
     fn a_line_without_the_field_or_with_a_bad_number_says_nothing() {
         assert!(start_from_stat("4242 (x) S 1 2 3").is_none());
-        assert!(
-            start_from_stat(&stat_line("x", 1).replace("19 20 21 1", "19 20 21 z")).is_none()
-        );
+        assert!(start_from_stat(&stat_line("x", 1).replace("19 20 21 1", "19 20 21 z")).is_none());
         assert!(start_from_stat("no parenthesis").is_none());
     }
 

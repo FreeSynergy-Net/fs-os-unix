@@ -216,5 +216,8 @@ fn an_accepted_link_carries_the_peer_facts_of_the_client() {
     let node = this_node();
     let facts = node.peer().peer_of(link.end()).expect("the peer facts");
     assert_eq!(facts.pid, std::process::id());
-    assert_eq!(facts.user, fs_core_os::UserId::from_unix_uid(rustix::process::geteuid().as_raw()));
+    assert_eq!(
+        facts.user,
+        fs_core_os::UserId::from_unix_uid(rustix::process::geteuid().as_raw())
+    );
 }
