@@ -124,6 +124,10 @@ pub(crate) fn listen(place: &ListenPlace<'_>) -> Answer<Listener> {
         .as_fd()
         .try_clone_to_owned()
         .map_err(|_| refused(RefusedReason::Unlookable))?;
+    // a name that ends in `.lock` could be the lock file of another name
+    if name.ends_with(".lock") {
+        return Err(refused(RefusedReason::NotAName));
+    }
     let path = format!("/proc/self/fd/{}/{name}", folder.as_raw_fd());
     if path.len() > SUN_PATH_MAX {
         return Err(refused(RefusedReason::TooLarge));

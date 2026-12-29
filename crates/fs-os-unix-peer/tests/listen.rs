@@ -187,3 +187,34 @@ fn an_address_over_the_system_limit_is_refused_with_a_closed_word() {
         "nothing was left behind"
     );
 }
+
+#[test]
+fn a_name_that_could_be_the_lock_file_of_another_name_is_refused() {
+    // kills: a name ending in `.lock` taken as a socket name (it would collide with the lock file of the name before it)
+    let dir = bench();
+    let folder = folder(dir.path());
+    assert_eq!(code(listen(&folder, "svc.one.lock")), "not-a-name");
+    assert!(
+        std::fs::read_dir(dir.path())
+            .expect("list")
+            .next()
+            .is_none()
+    );
+}
+
+#[test]
+fn an_accepted_link_carries_the_peer_facts_of_the_client() {
+    // kills: a link whose end is not the accepted stream (the peer facts would be those of the listener or of nobody)
+    let dir = bench();
+    let folder = folder(dir.path());
+    let listener = listen(&folder, "svc.peer").expect("listens");
+    let _client = UnixStream::connect(socket(dir.path(), "svc.peer")).expect("connect");
+    let link = listener
+        .accept(Duration::from_secs(2))
+        .expect("accept")
+        .expect("a link");
+    let node = this_node();
+    let facts = node.peer().peer_of(link.end()).expect("the peer facts");
+    assert_eq!(facts.pid, std::process::id());
+    assert_eq!(facts.uid, rustix::process::geteuid().as_raw());
+}
