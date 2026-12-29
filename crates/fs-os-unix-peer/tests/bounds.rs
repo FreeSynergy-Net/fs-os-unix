@@ -86,7 +86,7 @@ fn b4_a_write_ends_at_its_bound_and_a_lifted_bound_waits() {
         std::thread::sleep(Duration::from_millis(400));
         let mut drained = 0_usize;
         let mut buffer = vec![0_u8; 64 * 1024];
-        while drained < sent {
+        loop {
             let count = peer.read(&mut buffer).unwrap();
             if count == 0 {
                 break;
