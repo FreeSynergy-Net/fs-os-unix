@@ -1,4 +1,4 @@
-//! The check of a private folder (the folder of a socket): a folder, owned by this user, with the mode 0700.
+//! The check of a private folder (the folder of a socket): a folder, owned by this user, with no permission bit for the group and others.
 //!
 //! Pattern: Guard - the folder is opened ONCE, without following a link, and every question (is it a folder, whose is it, which
 //! mode) is asked of that open handle, so a path swapped for a link between the check and the use cannot pass. This checks the
@@ -20,7 +20,7 @@ pub enum PrivateDirRefusal {
     NotAFolder,
     /// It belongs to another user.
     OtherOwner,
-    /// Its mode is not 0700 (the permission bits that are set are named).
+    /// Its mode gives the group or others a permission bit (the bits that are set are named).
     NotPrivate(u32),
 }
 
@@ -32,7 +32,7 @@ impl std::fmt::Display for PrivateDirRefusal {
             Self::OtherOwner => f.write_str("the folder belongs to another user"),
             Self::NotPrivate(mode) => write!(
                 f,
-                "the folder is not private: mode {mode:04o}, it must be 0700"
+                "the folder is not private: mode {mode:04o}, the group and others must have no permission bit"
             ),
         }
     }
@@ -41,7 +41,7 @@ impl std::fmt::Display for PrivateDirRefusal {
 impl std::error::Error for PrivateDirRefusal {}
 
 #[cfg(test)]
-/// The folder `dir` must be a private folder of the user `owner`: a folder, owned by that user id, the mode is 0700.
+/// The folder `dir` must be a private folder of the user `owner`: a folder, owned by that user id, whose mode gives the group and others no permission bit (`mode & 0o077 == 0`; a set-group-id, sticky or set-user-id bit does not widen who may enter and is not refused).
 ///
 /// # Errors
 /// [`PrivateDirRefusal`] names what is wrong.
@@ -81,7 +81,7 @@ pub fn open_private_dir(dir: &Path, owner: u32) -> Result<OwnedFd, PrivateDirRef
         return Err(PrivateDirRefusal::OtherOwner);
     }
     let mode = meta.mode() & 0o7777;
-    if mode != 0o700 {
+    if mode & 0o077 != 0 {
         return Err(PrivateDirRefusal::NotPrivate(mode));
     }
     Ok(OwnedFd::from(handle))
@@ -117,14 +117,20 @@ mod tests {
             check_private_dir(folder(0o755).path(), me()),
             Err(PrivateDirRefusal::NotPrivate(0o755))
         );
-        assert_eq!(
-            check_private_dir(folder(0o500).path(), me()),
-            Err(PrivateDirRefusal::NotPrivate(0o500))
-        );
-        assert_eq!(
-            check_private_dir(folder(0o2700).path(), me()),
-            Err(PrivateDirRefusal::NotPrivate(0o2700))
-        );
+        for refused in [0o770, 0o707, 0o007, 0o070, 0o2750] {
+            assert_eq!(
+                check_private_dir(folder(refused).path(), me()),
+                Err(PrivateDirRefusal::NotPrivate(refused))
+            );
+        }
+    }
+
+    #[test]
+    fn bits_that_give_the_group_and_others_nothing_pass() {
+        // a folder of the user alone: read-only for the owner, set-group-id and sticky bits do not widen who may enter
+        for allowed in [0o500, 0o2700, 0o1700] {
+            assert_eq!(check_private_dir(folder(allowed).path(), me()), Ok(()));
+        }
     }
 
     #[test]
