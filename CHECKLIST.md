@@ -22,3 +22,4 @@ What is left to complete this repo (English; public, no internal notes).
 - [ ] Card (30.12.2026): `distro.rs` line 20 names "the smaller bound of the two advisors": say what the bound is (its value and why) without naming reviewers.
 - [ ] Card (30.12.2026): `UnixSink::clear` recurses with no depth bound: bound the depth and refuse a deeper tree, with a row.
 - [ ] Card (30.12.2026): the parent of the output folder is opened following links: open it by handle with `O_NOFOLLOW` at every step, with a row for a link at the parent.
+- [ ] Card (30.12.2026): the manifest asks `fs-core-os` "0.1.0" while the code needs the 0.1.1 API (`ProcessStart`, `UserId`, the bounds): raise the requirement to "0.1.1" in the next release commit.
