@@ -16,8 +16,8 @@ use crate::private_dir::{PrivateDirRefusal, open_private_dir};
 use fs_core_os::sealed::Sealed;
 use fs_core_os::{Answer, Refusal, RefusedReason};
 use fs_core_os::{
-    KeyFilePart, LinkKind, LinkPart, OutputFolder, OutputFolderPart, PassedFile, PrivateFolder,
-    PrivateFolderPart,
+    FolderOwner, KeyFilePart, LinkKind, LinkPart, OutputFolder, OutputFolderPart, PassedFile,
+    PrivateFolder, PrivateFolderPart,
 };
 
 /// The most bytes a key file may hold.
@@ -34,8 +34,17 @@ fn refused(reason: RefusedReason) -> Refusal {
 }
 
 impl PrivateFolderPart for UnixNode {
-    fn open_private(&self, folder: &Path) -> Answer<PrivateFolder> {
-        open_private_dir(folder)
+    fn open_private(&self, folder: &Path, owner: &FolderOwner) -> Answer<PrivateFolder> {
+        let uid = match owner {
+            FolderOwner::ThisUser => rustix::process::geteuid().as_raw(),
+            // an account of another family (a Windows SID) is no unix owner
+            FolderOwner::Account(account) => account
+                .unix_uid()
+                .ok_or_else(|| refused(RefusedReason::WrongKind))?,
+            // a future kind of owner this family cannot judge
+            _ => return Err(refused(RefusedReason::WrongKind)),
+        };
+        open_private_dir(folder, uid)
             .map(PrivateFolder::new)
             .map_err(|refusal| {
                 refused(match refusal {

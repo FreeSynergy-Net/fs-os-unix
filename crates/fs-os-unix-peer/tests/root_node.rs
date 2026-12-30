@@ -20,7 +20,10 @@ fn every_part_of_the_root_is_away_and_says_not_answered() {
     let node = RootNode;
     assert_eq!(code(node.boot_clock().boot_ticks()), "not-answered");
     assert_eq!(
-        code(node.private_folder().open_private(Path::new("/x"))),
+        code(
+            node.private_folder()
+                .open_private(Path::new("/x"), &fs_core_os::FolderOwner::ThisUser)
+        ),
         "not-answered"
     );
     assert_eq!(
@@ -55,7 +58,7 @@ fn the_key_file_of_the_root_is_away() {
     std::fs::set_permissions(bench.path(), std::fs::Permissions::from_mode(0o700)).expect("chmod");
     let folder = fs_os_unix_peer::this_node()
         .private_folder()
-        .open_private(bench.path())
+        .open_private(bench.path(), &fs_core_os::FolderOwner::ThisUser)
         .expect("folder");
     assert_eq!(
         code(

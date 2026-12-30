@@ -32,7 +32,7 @@ fn a_key_file_is_read_through_a_private_folder_and_a_loose_or_linked_one_is_refu
     chmod(&key, 0o600);
     let folder = this_node()
         .private_folder()
-        .open_private(bench.path())
+        .open_private(bench.path(), &fs_core_os::FolderOwner::ThisUser)
         .expect("folder");
     assert_eq!(
         this_node()
@@ -82,7 +82,7 @@ fn a_name_that_is_not_one_plain_name_is_refused_by_the_key_file_part() {
     chmod(bench.path(), 0o700);
     let folder = this_node()
         .private_folder()
-        .open_private(bench.path())
+        .open_private(bench.path(), &fs_core_os::FolderOwner::ThisUser)
         .expect("folder");
     for bad in ["a/b", "..", ".", "", "a\0b"] {
         assert_eq!(
@@ -99,7 +99,7 @@ fn a_key_is_created_with_mode_0600_never_overwritten_and_read_back() {
     chmod(bench.path(), 0o700);
     let folder = this_node()
         .private_folder()
-        .open_private(bench.path())
+        .open_private(bench.path(), &fs_core_os::FolderOwner::ThisUser)
         .expect("folder");
     let keys = this_node().key_file();
     keys.write_key(&folder, OsStr::new("door.key"), b"seed-bytes")
@@ -153,7 +153,7 @@ fn a_key_of_no_bytes_or_too_many_or_with_a_path_for_a_name_is_refused_and_leaves
     chmod(bench.path(), 0o700);
     let folder = this_node()
         .private_folder()
-        .open_private(bench.path())
+        .open_private(bench.path(), &fs_core_os::FolderOwner::ThisUser)
         .expect("folder");
     let keys = this_node().key_file();
     assert_eq!(
@@ -180,7 +180,7 @@ fn a_leftover_temporary_name_of_a_crashed_write_is_swept_and_the_key_reads_again
     chmod(bench.path(), 0o700);
     let folder = this_node()
         .private_folder()
-        .open_private(bench.path())
+        .open_private(bench.path(), &fs_core_os::FolderOwner::ThisUser)
         .expect("folder");
     let keys = this_node().key_file();
     keys.write_key(&folder, OsStr::new("door.key"), b"seed-bytes")
@@ -226,7 +226,7 @@ fn a_key_name_over_the_bound_is_too_large_and_the_longest_name_works() {
     chmod(bench.path(), 0o700);
     let folder = this_node()
         .private_folder()
-        .open_private(bench.path())
+        .open_private(bench.path(), &fs_core_os::FolderOwner::ThisUser)
         .expect("folder");
     let keys = this_node().key_file();
     let longest = "k".repeat(230);
@@ -251,20 +251,18 @@ fn a_private_folder_that_is_not_there_is_gone_and_a_file_is_the_wrong_kind() {
         answer.err().map_or("answered", |refusal| refusal.code())
     };
     assert_eq!(
-        code(
-            this_node()
-                .private_folder()
-                .open_private(&bench.path().join("nothing-here"))
-        ),
+        code(this_node().private_folder().open_private(
+            &bench.path().join("nothing-here"),
+            &fs_core_os::FolderOwner::ThisUser
+        )),
         "gone"
     );
     std::fs::write(bench.path().join("a-file"), b"x").expect("file");
     assert_eq!(
-        code(
-            this_node()
-                .private_folder()
-                .open_private(&bench.path().join("a-file"))
-        ),
+        code(this_node().private_folder().open_private(
+            &bench.path().join("a-file"),
+            &fs_core_os::FolderOwner::ThisUser
+        )),
         "wrong-kind"
     );
 }

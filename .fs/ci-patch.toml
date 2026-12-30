@@ -1,0 +1,3 @@
+# The neighbour that is not in the index yet, by the exact sha of the owner's pushed commit (patch-by-sha CI; removed when it is indexed).
+[patch.freesynergy]
+fs-core-os = { git = "https://github.com/FreeSynergy-Net/fs-core-os", rev = "d9f600261cde74c52e7e8359bd75d9170fa6e868" }

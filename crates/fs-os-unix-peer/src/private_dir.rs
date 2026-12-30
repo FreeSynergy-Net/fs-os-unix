@@ -41,21 +41,21 @@ impl std::fmt::Display for PrivateDirRefusal {
 impl std::error::Error for PrivateDirRefusal {}
 
 #[cfg(test)]
-/// The folder `dir` must be a private folder of this user: a folder, the owner is the effective user, the mode is 0700.
+/// The folder `dir` must be a private folder of the user `owner`: a folder, owned by that user id, the mode is 0700.
 ///
 /// # Errors
 /// [`PrivateDirRefusal`] names what is wrong.
-pub fn check_private_dir(dir: &Path) -> Result<(), PrivateDirRefusal> {
-    open_private_dir(dir).map(drop)
+pub fn check_private_dir(dir: &Path, owner: u32) -> Result<(), PrivateDirRefusal> {
+    open_private_dir(dir, owner).map(drop)
 }
 
-/// The same checks as [`check_private_dir`], and the open handle of the folder is returned, so that the caller opens what it
+/// The same checks as [`check_private_dir`] (the owner is a user id the caller names: this user, or the account of a module's service), and the open handle of the folder is returned, so that the caller opens what it
 /// needs RELATIVE to that handle (`openat`) and no path is looked up a second time (a path swapped for a link after the check
 /// cannot change what the caller opens).
 ///
 /// # Errors
 /// [`PrivateDirRefusal`] names what is wrong.
-pub fn open_private_dir(dir: &Path) -> Result<OwnedFd, PrivateDirRefusal> {
+pub fn open_private_dir(dir: &Path, owner: u32) -> Result<OwnedFd, PrivateDirRefusal> {
     let flags = (rustix::fs::OFlags::DIRECTORY | rustix::fs::OFlags::NOFOLLOW).bits();
     let handle = OpenOptions::new()
         .read(true)
@@ -77,7 +77,7 @@ pub fn open_private_dir(dir: &Path) -> Result<OwnedFd, PrivateDirRefusal> {
     if !meta.is_dir() {
         return Err(PrivateDirRefusal::NotAFolder);
     }
-    if meta.uid() != rustix::process::geteuid().as_raw() {
+    if meta.uid() != owner {
         return Err(PrivateDirRefusal::OtherOwner);
     }
     let mode = meta.mode() & 0o7777;
@@ -92,6 +92,10 @@ mod tests {
     use super::*;
     use std::os::unix::fs::PermissionsExt as _;
 
+    fn me() -> u32 {
+        rustix::process::geteuid().as_raw()
+    }
+
     fn folder(mode: u32) -> tempfile::TempDir {
         let dir = tempfile::tempdir().expect("dir");
         std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(mode)).expect("chmod");
@@ -100,25 +104,25 @@ mod tests {
 
     #[test]
     fn a_folder_of_mine_with_mode_0700_passes() {
-        assert_eq!(check_private_dir(folder(0o700).path()), Ok(()));
+        assert_eq!(check_private_dir(folder(0o700).path(), me()), Ok(()));
     }
 
     #[test]
     fn a_folder_that_others_can_enter_or_read_is_refused_with_its_mode() {
         assert_eq!(
-            check_private_dir(folder(0o750).path()),
+            check_private_dir(folder(0o750).path(), me()),
             Err(PrivateDirRefusal::NotPrivate(0o750))
         );
         assert_eq!(
-            check_private_dir(folder(0o755).path()),
+            check_private_dir(folder(0o755).path(), me()),
             Err(PrivateDirRefusal::NotPrivate(0o755))
         );
         assert_eq!(
-            check_private_dir(folder(0o500).path()),
+            check_private_dir(folder(0o500).path(), me()),
             Err(PrivateDirRefusal::NotPrivate(0o500))
         );
         assert_eq!(
-            check_private_dir(folder(0o2700).path()),
+            check_private_dir(folder(0o2700).path(), me()),
             Err(PrivateDirRefusal::NotPrivate(0o2700))
         );
     }
@@ -131,16 +135,16 @@ mod tests {
         std::fs::set_permissions(&real, std::fs::Permissions::from_mode(0o700)).expect("chmod");
         std::os::unix::fs::symlink(&real, dir.path().join("link")).expect("symlink");
         assert_eq!(
-            check_private_dir(&dir.path().join("link")),
+            check_private_dir(&dir.path().join("link"), me()),
             Err(PrivateDirRefusal::NotAFolder)
         );
         std::fs::write(dir.path().join("file"), b"x").expect("file");
         assert_eq!(
-            check_private_dir(&dir.path().join("file")),
+            check_private_dir(&dir.path().join("file"), me()),
             Err(PrivateDirRefusal::NotAFolder)
         );
         assert!(matches!(
-            check_private_dir(&dir.path().join("none")),
+            check_private_dir(&dir.path().join("none"), me()),
             Err(PrivateDirRefusal::Unreadable(_))
         ));
     }
@@ -150,7 +154,7 @@ mod tests {
         use std::os::fd::AsFd as _;
         let dir = folder(0o700);
         std::fs::write(dir.path().join("door.key"), b"key").expect("key");
-        let handle = open_private_dir(dir.path()).expect("handle");
+        let handle = open_private_dir(dir.path(), me()).expect("handle");
         // the path is swapped for another folder after the check: the handle still names the checked one
         let moved = dir.path().with_extension("moved");
         std::fs::rename(dir.path(), &moved).expect("rename");
@@ -172,11 +176,11 @@ mod tests {
     #[test]
     fn the_same_refusals_come_from_the_handle_call() {
         assert!(matches!(
-            open_private_dir(folder(0o755).path()),
+            open_private_dir(folder(0o755).path(), me()),
             Err(PrivateDirRefusal::NotPrivate(0o755))
         ));
         assert!(matches!(
-            open_private_dir(Path::new("/nonexistent-fs-os-unix-peer")),
+            open_private_dir(Path::new("/nonexistent-fs-os-unix-peer"), me()),
             Err(PrivateDirRefusal::Unreadable(_))
         ));
     }

@@ -12,8 +12,8 @@ use fs_core_os::OsNode;
 macro_rules! inherit_from {
     ($node:ty, $parent:expr) => {
         impl PrivateFolderPart for $node {
-            fn open_private(&self, folder: &Path) -> Answer<PrivateFolder> {
-                $parent.open_private(folder)
+            fn open_private(&self, folder: &Path, owner: &FolderOwner) -> Answer<PrivateFolder> {
+                $parent.open_private(folder, owner)
             }
         }
         impl KeyFilePart for $node {
@@ -134,10 +134,10 @@ mod unix_family {
     use fs_core_os::OsNode;
     use fs_core_os::sealed::Sealed;
     use fs_core_os::{
-        BootClockPart, FileHandlePart, KeyFilePart, LinkKind, LinkPart, ModuleFolderPart,
-        OutputFolder, OutputFolderPart, PackageSystemPart, PassedFile, PeerPart, PlacesPart,
-        PrivateFolder, PrivateFolderPart, PrivilegePart, ProcessImagePart, ProcessesPart,
-        TrustedPathPart, TrustedProgramPart,
+        BootClockPart, FileHandlePart, FolderOwner, KeyFilePart, LinkKind, LinkPart,
+        ModuleFolderPart, OutputFolder, OutputFolderPart, PackageSystemPart, PassedFile, PeerPart,
+        PlacesPart, PrivateFolder, PrivateFolderPart, PrivilegePart, ProcessImagePart,
+        ProcessesPart, TrustedPathPart, TrustedProgramPart,
     };
 
     /// The apple node: the shared POSIX parts, and everything that is apple's own is away until its node brings it.
@@ -183,10 +183,10 @@ mod linux_family {
     use fs_core_os::Answer;
     use fs_core_os::OsNode;
     use fs_core_os::{
-        BootClockPart, FileHandlePart, KeyFilePart, LinkKind, LinkPart, ModuleFolderPart,
-        OutputFolder, OutputFolderPart, PackageSystemPart, PassedFile, PeerPart, PlacesPart,
-        PrivateFolder, PrivateFolderPart, PrivilegePart, ProcessImagePart, ProcessesPart,
-        TrustedPathPart, TrustedProgramPart,
+        BootClockPart, FileHandlePart, FolderOwner, KeyFilePart, LinkKind, LinkPart,
+        ModuleFolderPart, OutputFolder, OutputFolderPart, PackageSystemPart, PassedFile, PeerPart,
+        PlacesPart, PrivateFolder, PrivateFolderPart, PrivilegePart, ProcessImagePart,
+        ProcessesPart, TrustedPathPart, TrustedProgramPart,
     };
 
     inherit_unix!(LinuxNode);

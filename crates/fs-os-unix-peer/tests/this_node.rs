@@ -37,12 +37,16 @@ fn a_private_folder_opens_and_a_loose_one_is_refused() {
     assert!(
         this_node()
             .private_folder()
-            .open_private(bench.path())
+            .open_private(bench.path(), &fs_core_os::FolderOwner::ThisUser)
             .is_ok()
     );
     chmod(bench.path(), 0o755);
     assert_eq!(
-        code(this_node().private_folder().open_private(bench.path())),
+        code(
+            this_node()
+                .private_folder()
+                .open_private(bench.path(), &fs_core_os::FolderOwner::ThisUser)
+        ),
         "not-private"
     );
 }
