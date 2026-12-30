@@ -19,3 +19,4 @@ What is left to complete this repo (English; public, no internal notes).
 - [ ] 28.12. `random` becomes a part of the node (card OS-9 in fs-os); `this_node()` for a non-Unix, non-harmony build still answers the root node (the windows family repo takes it).
 - [ ] first landing: the branch `unreviewed/first-landing` is reviewed and landed
 - [ ] 23.12. Android, macOS and iOS: `getpeereid` / `LOCAL_PEERCRED` for non-Linux Unix, one kit run per platform (card; Linux first).
+- [ ] 30.12. fs-core-os 0.1.1: `PeerFacts.uid` is now `user: UserId` (`UserId::from_unix_uid`) and the start is the opaque `ProcessStart` (raw `/proc` clock ticks, equality only); the tick-rate conversion is gone. `UnixLink` sets the read and write bounds with `SO_RCVTIMEO` / `SO_SNDTIMEO` (a zero bound is refused). Run the rows once (check only was run).

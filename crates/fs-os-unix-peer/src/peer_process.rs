@@ -13,7 +13,7 @@ use std::path::Path;
 use fs_core_os::PeerFacts;
 use rustix::process::{Pid, PidfdFlags};
 
-use crate::peer::{PeerError, process_start, ticks_per_second};
+use crate::peer::{PeerError, process_start};
 use crate::process_image::has_ended;
 
 /// The pidfd of the process the facts name, proved to be that very process.
@@ -31,7 +31,7 @@ pub fn peer_process(peer: &PeerFacts) -> Result<OwnedFd, PeerError> {
             PeerError::Unlookable
         }
     })?;
-    let started = process_start(Path::new("/proc"), peer.pid, ticks_per_second())?;
+    let started = process_start(Path::new("/proc"), peer.pid)?;
     // the start is read AFTER the open and the handle is looked at AFTER the read: both must still say "the same process"
     if started != peer.started || has_ended(&pidfd) {
         return Err(PeerError::Gone);
@@ -63,7 +63,7 @@ mod tests {
     #[test]
     fn facts_with_another_start_are_refused_as_a_reused_process_id() {
         let mut facts = own_facts();
-        facts.started = fs_core_time::Ticks::since_boot(std::time::Duration::from_secs(1));
+        facts.started = fs_core_os::ProcessStart::from_raw(1);
         assert!(matches!(peer_process(&facts), Err(PeerError::Gone)));
     }
 
@@ -73,10 +73,10 @@ mod tests {
             .spawn()
             .expect("child");
         let pid = child.id();
-        let started = process_start(Path::new("/proc"), pid, ticks_per_second()).expect("start");
+        let started = process_start(Path::new("/proc"), pid).expect("start");
         child.wait().expect("wait");
         let facts = PeerFacts {
-            uid: 0,
+            user: fs_core_os::UserId::from_unix_uid(0),
             pid,
             started,
         };
