@@ -19,3 +19,6 @@ What is left to complete this repo (English; public, no internal notes).
 - [ ] 28.12. `random` becomes a part of the node (card OS-9 in fs-os); `this_node()` for a non-Unix, non-harmony build still answers the root node (the windows family repo takes it).
 - [ ] first landing: the branch `unreviewed/first-landing` is reviewed and landed
 - [ ] 23.12. Android, macOS and iOS: `getpeereid` / `LOCAL_PEERCRED` for non-Linux Unix, one kit run per platform (card; Linux first).
+- [ ] Card (30.12.2026): `distro.rs` line 20 names "the smaller bound of the two advisors": say what the bound is (its value and why) without naming reviewers.
+- [ ] Card (30.12.2026): `UnixSink::clear` recurses with no depth bound: bound the depth and refuse a deeper tree, with a row.
+- [ ] Card (30.12.2026): the parent of the output folder is opened following links: open it by handle with `O_NOFOLLOW` at every step, with a row for a link at the parent.
