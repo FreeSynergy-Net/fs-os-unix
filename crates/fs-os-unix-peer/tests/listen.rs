@@ -259,6 +259,20 @@ fn nobody_at_the_name_and_something_that_is_no_socket_are_refused_with_their_own
 }
 
 #[test]
+fn an_entry_replaced_by_a_link_to_a_live_socket_is_refused_and_the_target_never_reached() {
+    // kills: a connect that follows a link at the name (the swap A1 15112 names); an entry owned by another user is refused the same way
+    // before the connect (NotTrusted), which needs a second user id and so has no unprivileged test here.
+    let dir = bench();
+    let folder = folder(dir.path());
+    let target = dir.path().join("elsewhere.sock");
+    let live = UnixListener::bind(&target).expect("bind");
+    live.set_nonblocking(true).expect("nonblocking");
+    std::os::unix::fs::symlink(&target, socket(dir.path(), "svc.link")).expect("link");
+    assert_eq!(code(connect(&folder, "svc.link")), "wrong-kind");
+    assert!(live.accept().is_err(), "nothing connected to the target");
+}
+
+#[test]
 fn a_connected_link_names_this_user_as_the_owner_of_the_other_end() {
     // kills: a connect that skips the owner check (the facts of the other end are this user's, read before any byte)
     let dir = bench();

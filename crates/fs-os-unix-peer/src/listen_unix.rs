@@ -218,8 +218,14 @@ pub(crate) fn connect(place: &ListenPlace<'_>) -> Answer<Link> {
         return Err(refused(RefusedReason::TooLarge));
     }
     match statat(&folder, name.as_str(), AtFlags::SYMLINK_NOFOLLOW) {
-        Ok(facts) if FileType::from_raw_mode(facts.st_mode) == FileType::Socket => {}
-        Ok(_) => return Err(refused(RefusedReason::WrongKind)),
+        Ok(facts) if FileType::from_raw_mode(facts.st_mode) != FileType::Socket => {
+            return Err(refused(RefusedReason::WrongKind));
+        }
+        // The entry itself must belong to this user, before any connect: a socket another user put there is not ours.
+        Ok(facts) if facts.st_uid != rustix::process::geteuid().as_raw() => {
+            return Err(refused(RefusedReason::NotTrusted));
+        }
+        Ok(_) => {}
         Err(rustix::io::Errno::NOENT) => return Err(refused(RefusedReason::Gone)),
         Err(_) => return Err(refused(RefusedReason::Unlookable)),
     }
