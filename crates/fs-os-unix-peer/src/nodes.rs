@@ -28,6 +28,12 @@ macro_rules! inherit_from {
             fn kind(&self) -> Answer<LinkKind> {
                 $parent.kind()
             }
+            fn listen(&self, place: &fs_core_os::ListenPlace<'_>) -> Answer<fs_core_os::Listener> {
+                $parent.listen(place)
+            }
+            fn connect(&self, place: &fs_core_os::ListenPlace<'_>) -> Answer<fs_core_os::Link> {
+                $parent.connect(place)
+            }
         }
         impl OutputFolderPart for $node {
             fn open_output(&self, path: &Path) -> Answer<OutputFolder> {
