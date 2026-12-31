@@ -89,7 +89,8 @@ checksum = "628189526e8adb6be1f9bb05376d7df9224056e7ac1c6e70ba7dc2a04533f9cd"
 [[package]]
 name = "fs-core-os"
 version = "0.2.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-core-os?rev=d9f600261cde74c52e7e8359bd75d9170fa6e868#d9f600261cde74c52e7e8359bd75d9170fa6e868"
+source = "sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/"
+checksum = "50a42cb8be44d68e21d3d5e3bf0b530f8d4bcc4462548e6840a6d402c3b072f8"
 dependencies = [
  "fs-core-time",
  "fs-core-value",
