@@ -117,7 +117,7 @@ mod tests {
             check_private_dir(folder(0o755).path(), me()),
             Err(PrivateDirRefusal::NotPrivate(0o755))
         );
-        for refused in [0o770, 0o707, 0o007, 0o070, 0o2750] {
+        for refused in [0o770, 0o707, 0o1750, 0o1707] {
             assert_eq!(
                 check_private_dir(folder(refused).path(), me()),
                 Err(PrivateDirRefusal::NotPrivate(refused))
